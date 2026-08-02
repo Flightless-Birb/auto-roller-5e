@@ -1,0 +1,40 @@
+{
+  "id": "auto-roller-5e",
+  "title": "Auto Roller 5e",
+  "description": "GM-side automation for the dnd5e system that speeds up running the game without adding complexity or extra steps to existing player workflows.",
+  "version": "0.7.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14"
+  },
+  "relationships": {
+    "systems": [
+      {
+        "id": "dnd5e",
+        "type": "system",
+        "compatibility": {
+          "minimum": "4.0.0",
+          "verified": "5.3.0"
+        }
+      }
+    ],
+    "requires": [
+      {
+        "id": "lib-wrapper",
+        "type": "module",
+        "compatibility": {}
+      }
+    ]
+  },
+  "esmodules": ["scripts/main.mjs"],
+  "authors": [
+    {
+      "name": "Flightless-Birb"
+    }
+  ],
+  "license": "LICENSE",
+  "readme": "README.md",
+  "url": "https://github.com/Flightless-Birb/auto-roller-5e",
+  "manifest": "https://github.com/Flightless-Birb/auto-roller-5e/releases/latest/download/module.json",
+  "download": "https://github.com/Flightless-Birb/auto-roller-5e/releases/latest/download/module.zip"
+}

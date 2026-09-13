@@ -8,11 +8,15 @@ export function activityHasDamage(activity) {
   return !!(parts?.length || parts?.size);
 }
 
+// dnd5e 6.0 moved chat-message linkage off flags entirely, onto dedicated per-type system
+// data models (RollMessageData): message.system.activity.{id,uuid} replaces
+// flags.dnd5e.activity, and the message's own document type ("damage"/"save"/"attack"/
+// "usage"/etc., selecting which data model applies) replaces flags.dnd5e.roll.type.
 export function findActivityMessage(activity, predicate = () => true) {
   const msgs = game.messages.contents;
   for (let i = msgs.length - 1; i >= 0; i--) {
     const m = msgs[i];
-    if (m.getFlag("dnd5e", "activity")?.id === activity.id && predicate(m)) return m;
+    if (m.system?.activity?.id === activity.id && predicate(m)) return m;
   }
   return undefined;
 }
@@ -25,6 +29,16 @@ export async function rollDamageAndLink(
   if (typeof activity.rollDamage !== "function") return null;
 
   const rollConfig = { isCritical, attackMode, ammunition };
+
+  // dnd5e 6.0: flags.dnd5e.originatingMessage was replaced by system.origin, a real
+  // ForeignDocumentField rather than a flag holding a bare id string — same idea (link
+  // the created message back to the usage message that triggered it), new location.
+  // Matches dnd5e's own native pattern for this (its "Damage" button click handler sets
+  // the same field, from BasicRoll.buildPost) — set directly in the roll's own
+  // message-creation payload, not via a follow-up update after the message already
+  // exists, since waitForDamageMessage's listener only ever inspects a message once, at
+  // creation.
+  const messageConfig = originatingMessageId ? { data: { "system.origin": originatingMessageId } } : {};
 
   if (activity.type === "save") {
     const saveProto = Object.getPrototypeOf(activity);
@@ -41,7 +55,7 @@ export async function rollDamageAndLink(
   }
 
   try {
-    await activity.rollDamage(rollConfig, dialogConfig);
+    await activity.rollDamage(rollConfig, dialogConfig, messageConfig);
   } catch (err) {
     console.error(`${MODULE_ID} | rollDamage failed:`, err);
     return null;
@@ -49,45 +63,60 @@ export async function rollDamageAndLink(
     delete activity.getDamageConfig;
   }
 
-  const dmgMsg = findActivityMessage(
-    activity,
-    (m) => m.getFlag("dnd5e", "roll")?.type === "damage"
-  );
-
-  if (dmgMsg && originatingMessageId) {
-    await dmgMsg.setFlag("dnd5e", "originatingMessage", originatingMessageId);
-  }
-
-  return dmgMsg ?? null;
+  return findActivityMessage(activity, (m) => m.type === "damage") ?? null;
 }
 
-// Wires the "re-render the damage message once a save comes in" trick used for
-// save-type activities: when a target's save is recorded, dnd5e updates the usage
-// message, but the damage message only re-reads save results (for apply-damage
-// preselection) when IT re-renders — so this bumps a dummy flag on it to force that.
-// Each caller supplies its own state maps so independent damage-roll features (e.g. the
-// GM and player versions) don't share pending state with each other.
-export function registerSaveRerenderListener(pendingSaveActivities, debounceTimers) {
-  Hooks.on("updateChatMessage", (message) => {
-    if (!pendingSaveActivities.has(message.id)) return;
+const DAMAGE_MESSAGE_WAIT_TIMEOUT_MS = 120_000;
 
-    clearTimeout(debounceTimers.get(message.id));
-    debounceTimers.set(
-      message.id,
-      setTimeout(async () => {
-        debounceTimers.delete(message.id);
+function findMessageByOriginatingMessage(usageMessageId) {
+  const msgs = game.messages.contents;
+  for (let i = msgs.length - 1; i >= 0; i--) {
+    if (msgs[i].system?.origin?.id === usageMessageId) return msgs[i];
+  }
+  return undefined;
+}
 
-        const pending = pendingSaveActivities.get(message.id);
-        pendingSaveActivities.delete(message.id);
-        if (!pending?.damageMessageId) return;
+// Lets auto-save-rolls.mjs hold off rolling saves until the activity's damage has
+// actually been posted to chat, so the damage card consistently appears before any save
+// results in the log (clearer to read).
+//
+// Scoped by usageMessageId (the specific "activity used" message this cast produced),
+// not by activity — activity.id is the activity *document's* id, which stays the same
+// across every past use of that spell/attack. Matching on that alone means a repeat cast
+// (e.g. a recharge attack, or the same spell twice in one fight) can match a stale
+// damage message from an earlier use, silently defeating the wait. rollDamageAndLink (and
+// dnd5e's own native roll-button handling, BasicRoll.buildPost) always stamps the fresh
+// damage message with system.origin = the usage message that produced it, which is
+// unique per cast, so that's what this keys off instead.
+//
+// Event-driven (createChatMessage + updateChatMessage as a defensive fallback, in case
+// some other path ever sets it via a follow-up update instead of at creation — see
+// rollDamageAndLink), not polled: a player's own damage roll doesn't skip its roll dialog
+// (enablePlayerAutoDamageRolls preserves that on purpose), and a manual "Roll Damage"
+// click could come from anyone at any point, so the actual delay has no fixed timing to
+// guess. The timeout below exists only as a safety net against a roll that never happens
+// at all (dialog cancelled, player disconnects), not as the expected way this resolves.
+export async function waitForDamageMessage(usageMessageId, timeoutMs = DAMAGE_MESSAGE_WAIT_TIMEOUT_MS) {
+  if (!usageMessageId) return undefined;
 
-        const dmgMsg = game.messages.get(pending.damageMessageId);
-        if (!dmgMsg) return;
+  const existing = findMessageByOriginatingMessage(usageMessageId);
+  if (existing) return existing;
 
-        await dmgMsg
-          .setFlag("dnd5e", "_saveUpdate", Date.now())
-          .catch((err) => console.error(`${MODULE_ID} | re-render trigger failed:`, err));
-      }, 300)
-    );
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      Hooks.off("createChatMessage", onEvent);
+      Hooks.off("updateChatMessage", onEvent);
+      clearTimeout(timer);
+      resolve(value);
+    };
+    const onEvent = (message) => {
+      if (message.system?.origin?.id === usageMessageId) finish(message);
+    };
+    Hooks.on("createChatMessage", onEvent);
+    Hooks.on("updateChatMessage", onEvent);
+    const timer = setTimeout(() => finish(undefined), timeoutMs);
   });
 }

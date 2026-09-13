@@ -1,0 +1,8 @@
+.auto-roller-5e-settings-menu .form-group label {
+  white-space: nowrap;
+}
+
+.auto-roller-5e-settings-menu button.save-changes {
+  width: 100%;
+  margin-top: 1rem;
+}

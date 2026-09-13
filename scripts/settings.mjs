@@ -1,79 +1,209 @@
 import { MODULE_ID } from "./constants.mjs";
+import { createSettingsMenu } from "./settings-menu.mjs";
 
 export function isFeatureEnabled(key) {
   return game.settings.get(MODULE_ID, key);
 }
 
 Hooks.once("init", () => {
+  // Individually config:false — each is only reachable through one of the settings-menu
+  // buttons registered below, rather than cluttering the module's own flat entry in the
+  // main Configure Settings list.
+
+  // --- GM Combat Automation ---
   game.settings.register(MODULE_ID, "enableAutoDamageRolls", {
-    name: "Auto-Roll Damage",
-    hint: "Automatically rolls damage after the GM attacks, casts a spell, or uses another damaging ability.",
+    name: "AUTOROLLER5E.Settings.EnableAutoDamageRolls.Name",
+    hint: "AUTOROLLER5E.Settings.EnableAutoDamageRolls.Hint",
     scope: "world",
-    config: true,
+    config: false,
+    type: Boolean,
+    default: true,
+  });
+
+  game.settings.register(MODULE_ID, "requireHitForGMAutoDamage", {
+    name: "AUTOROLLER5E.Settings.RequireHitForGMAutoDamage.Name",
+    hint: "AUTOROLLER5E.Settings.RequireHitForGMAutoDamage.Hint",
+    scope: "world",
+    config: false,
     type: Boolean,
     default: true,
   });
 
   game.settings.register(MODULE_ID, "enableAutoSaveRolls", {
-    name: "Auto-Roll Saving Throws",
-    hint: "Automatically rolls saving throws for NPCs and monsters targeted by a spell or ability.",
+    name: "AUTOROLLER5E.Settings.EnableAutoSaveRolls.Name",
+    hint: "AUTOROLLER5E.Settings.EnableAutoSaveRolls.Hint",
     scope: "world",
-    config: true,
+    config: false,
+    type: Boolean,
+    default: true,
+  });
+
+  game.settings.register(MODULE_ID, "enableAutoRollConcentration", {
+    name: "AUTOROLLER5E.Settings.EnableAutoRollConcentration.Name",
+    hint: "AUTOROLLER5E.Settings.EnableAutoRollConcentration.Hint",
+    scope: "world",
+    config: false,
     type: Boolean,
     default: true,
   });
 
   game.settings.register(MODULE_ID, "skipRollConfigDialog", {
-    name: "Skip Roll Configuration Prompts",
-    hint: "Skips the advantage/disadvantage prompt for GM attacks and auto-rolled saves, rolling normally instead.",
+    name: "AUTOROLLER5E.Settings.SkipRollConfigDialog.Name",
+    hint: "AUTOROLLER5E.Settings.SkipRollConfigDialog.Hint",
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: false,
   });
 
   game.settings.register(MODULE_ID, "skipActivityConfigDialog", {
-    name: "Skip Activity Configuration Prompts",
-    hint: "Skips the GM's activity usage prompt (spell level, concentration, etc.), using the default choices instead.",
+    name: "AUTOROLLER5E.Settings.SkipActivityConfigDialog.Name",
+    hint: "AUTOROLLER5E.Settings.SkipActivityConfigDialog.Hint",
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: false,
   });
 
+  // --- Player Combat Automation ---
   game.settings.register(MODULE_ID, "enablePlayerAutoDamageRolls", {
-    name: "Auto-Roll My Damage",
-    hint: "Automatically rolls your own damage after a hit, instead of clicking the Damage button. The roll dialog still appears.",
+    name: "AUTOROLLER5E.Settings.EnablePlayerAutoDamageRolls.Name",
+    hint: "AUTOROLLER5E.Settings.EnablePlayerAutoDamageRolls.Hint",
     scope: "user",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
   });
 
   game.settings.register(MODULE_ID, "requireHitForPlayerAutoDamage", {
-    name: "Only Auto-Roll Player Damage on a Hit",
-    hint: "Only auto-rolls a player's damage if the attack hits. Turn off to roll on a miss too.",
+    name: "AUTOROLLER5E.Settings.RequireHitForPlayerAutoDamage.Name",
+    hint: "AUTOROLLER5E.Settings.RequireHitForPlayerAutoDamage.Hint",
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
   });
 
-  game.settings.register(MODULE_ID, "enableCascadeEndTurn", {
-    name: "Cascade Turns for Grouped Combatants",
-    hint: "Skips straight through every combatant dnd5e groups together in the tracker, except the last, which gets a normal turn.",
-    scope: "world",
-    config: true,
+  game.settings.register(MODULE_ID, "anchorSelfRangeTemplates", {
+    name: "AUTOROLLER5E.Settings.AnchorSelfRangeTemplates.Name",
+    hint: "AUTOROLLER5E.Settings.AnchorSelfRangeTemplates.Hint",
+    scope: "user",
+    config: false,
     type: Boolean,
     default: false,
   });
 
-  game.settings.register(MODULE_ID, "anchorSelfRangeTemplates", {
-    name: "Anchor Self-Range Cone/Ray Templates",
-    hint: "Anchors self-range cone and ray templates to your token instead of placing them freely. Requires the lib-wrapper module.",
-    scope: "user",
-    config: true,
+  // --- Combat Tracker Automation ---
+  game.settings.register(MODULE_ID, "enableCascadeEndTurn", {
+    name: "AUTOROLLER5E.Settings.EnableCascadeEndTurn.Name",
+    hint: "AUTOROLLER5E.Settings.EnableCascadeEndTurn.Hint",
+    scope: "world",
+    config: false,
     type: Boolean,
     default: false,
+  });
+
+  game.settings.register(MODULE_ID, "enableGroupTurnRingHighlight", {
+    name: "AUTOROLLER5E.Settings.EnableGroupTurnRingHighlight.Name",
+    hint: "AUTOROLLER5E.Settings.EnableGroupTurnRingHighlight.Hint",
+    scope: "world",
+    config: false,
+    type: Boolean,
+    default: false,
+  });
+
+  game.settings.register(MODULE_ID, "enableAutoNpcInitiative", {
+    name: "AUTOROLLER5E.Settings.EnableAutoNpcInitiative.Name",
+    hint: "AUTOROLLER5E.Settings.EnableAutoNpcInitiative.Hint",
+    scope: "world",
+    config: false,
+    type: Boolean,
+    default: false,
+  });
+
+  // --- Token HUD Automation ---
+  game.settings.register(MODULE_ID, "applyElevationToSelectedTokens", {
+    name: "AUTOROLLER5E.Settings.ApplyElevationToSelectedTokens.Name",
+    hint: "AUTOROLLER5E.Settings.ApplyElevationToSelectedTokens.Hint",
+    scope: "user",
+    config: false,
+    type: Boolean,
+    default: false,
+  });
+
+  game.settings.register(MODULE_ID, "applyStatusEffectsToSelectedTokens", {
+    name: "AUTOROLLER5E.Settings.ApplyStatusEffectsToSelectedTokens.Name",
+    hint: "AUTOROLLER5E.Settings.ApplyStatusEffectsToSelectedTokens.Hint",
+    scope: "user",
+    config: false,
+    type: Boolean,
+    default: false,
+  });
+
+  // --- Settings menus ---
+  game.settings.registerMenu(MODULE_ID, "gmCombatAutomationMenu", {
+    name: "AUTOROLLER5E.Menu.GmCombatAutomation.Title",
+    label: "AUTOROLLER5E.Menu.GmCombatAutomation.Title",
+    hint: "AUTOROLLER5E.Menu.GmCombatAutomation.Hint",
+    icon: "fa-solid fa-dice-d20",
+    type: createSettingsMenu({
+      title: "AUTOROLLER5E.Menu.GmCombatAutomation.Title",
+      keys: [
+        "enableAutoDamageRolls",
+        "requireHitForGMAutoDamage",
+        "enableAutoSaveRolls",
+        "enableAutoRollConcentration",
+        "skipRollConfigDialog",
+        "skipActivityConfigDialog",
+      ],
+    }),
+    restricted: true,
+  });
+
+  game.settings.registerMenu(MODULE_ID, "playerCombatAutomationMenu", {
+    name: "AUTOROLLER5E.Menu.PlayerCombatAutomation.Title",
+    label: "AUTOROLLER5E.Menu.PlayerCombatAutomation.Title",
+    hint: "AUTOROLLER5E.Menu.PlayerCombatAutomation.Hint",
+    icon: "fa-solid fa-users",
+    type: createSettingsMenu({
+      title: "AUTOROLLER5E.Menu.PlayerCombatAutomation.Title",
+      keys: [
+        "enablePlayerAutoDamageRolls",
+        "requireHitForPlayerAutoDamage",
+        "anchorSelfRangeTemplates",
+      ],
+    }),
+    restricted: false,
+  });
+
+  game.settings.registerMenu(MODULE_ID, "combatTrackerAutomationMenu", {
+    name: "AUTOROLLER5E.Menu.CombatTrackerAutomation.Title",
+    label: "AUTOROLLER5E.Menu.CombatTrackerAutomation.Title",
+    hint: "AUTOROLLER5E.Menu.CombatTrackerAutomation.Hint",
+    icon: "fa-solid fa-list-ol",
+    type: createSettingsMenu({
+      title: "AUTOROLLER5E.Menu.CombatTrackerAutomation.Title",
+      keys: [
+        "enableCascadeEndTurn",
+        "enableGroupTurnRingHighlight",
+        "enableAutoNpcInitiative",
+      ],
+    }),
+    restricted: true,
+  });
+
+  game.settings.registerMenu(MODULE_ID, "tokenHudAutomationMenu", {
+    name: "AUTOROLLER5E.Menu.TokenHudAutomation.Title",
+    label: "AUTOROLLER5E.Menu.TokenHudAutomation.Title",
+    hint: "AUTOROLLER5E.Menu.TokenHudAutomation.Hint",
+    icon: "fa-solid fa-street-view",
+    type: createSettingsMenu({
+      title: "AUTOROLLER5E.Menu.TokenHudAutomation.Title",
+      keys: [
+        "applyElevationToSelectedTokens",
+        "applyStatusEffectsToSelectedTokens",
+      ],
+    }),
+    restricted: false,
   });
 });

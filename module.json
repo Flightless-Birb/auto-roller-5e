@@ -2,7 +2,7 @@
   "id": "auto-roller-5e",
   "title": "Auto Roller 5e",
   "description": "GM-side automation for the dnd5e system that speeds up running the game without adding complexity or extra steps to existing player workflows.",
-  "version": "0.7.0",
+  "version": "1.2.1",
   "compatibility": {
     "minimum": "14",
     "verified": "14"
@@ -13,8 +13,8 @@
         "id": "dnd5e",
         "type": "system",
         "compatibility": {
-          "minimum": "4.0.0",
-          "verified": "5.3.0"
+          "minimum": "6.0.0",
+          "verified": "6.0.0"
         }
       }
     ],
@@ -27,6 +27,14 @@
     ]
   },
   "esmodules": ["scripts/main.mjs"],
+  "styles": ["styles/settings-menu.css"],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
   "authors": [
     {
       "name": "Flightless-Birb"

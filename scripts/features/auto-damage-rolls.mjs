@@ -1,6 +1,6 @@
 import { MODULE_ID } from "../constants.mjs";
 import { isFeatureEnabled } from "../settings.mjs";
-import { activityHasDamage, findActivityMessage, rollDamageAndLink, registerSaveRerenderListener } from "../damage-roll-utils.mjs";
+import { activityHasDamage, findActivityMessage, rollDamageAndLink } from "../damage-roll-utils.mjs";
 
 const ROLL_DELAY_MS = 50;
 
@@ -14,11 +14,6 @@ Hooks.on("dnd5e.preRollAttackV2", (config, dialog) => {
   if (!isFeatureEnabled("skipRollConfigDialog")) return;
   dialog.configure = false;
 });
-
-// usageMessageId → { damageMessageId }
-const pendingSaveActivities = new Map();
-const debounceTimers = new Map();
-registerSaveRerenderListener(pendingSaveActivities, debounceTimers);
 
 // Save/damage activities — initial damage roll right after use.
 Hooks.on("dnd5e.postUseActivity", (activity, ...rest) => {
@@ -40,14 +35,10 @@ Hooks.on("dnd5e.postUseActivity", (activity, ...rest) => {
   const usageMessageId = results?.message?.id;
 
   setTimeout(async () => {
-    const dmgMsg = await rollDamageAndLink(activity, {
+    await rollDamageAndLink(activity, {
       originatingMessageId: usageMessageId,
       dialogConfig: { configure: false },
     });
-
-    if (activity.type === "save" && usageMessageId) {
-      pendingSaveActivities.set(usageMessageId, { damageMessageId: dmgMsg?.id ?? null });
-    }
   }, ROLL_DELAY_MS);
 });
 
@@ -66,13 +57,27 @@ Hooks.on("dnd5e.postRollAttack", (rolls, processData) => {
   if (roll.isFumble) return;
 
   const isCritical = !!roll.isCritical;
+
+  // Unlike the player version, this defaulted to always hit-gated with no toggle —
+  // now a setting, matching requireHitForPlayerAutoDamage's shape on the other file.
+  //
+  // roll.options.target, not processData.target — postRollAttack's own payload has never
+  // carried a target/AC field (confirmed absent in both 5.3.3 and 6.0.0 source), so this
+  // read was silently always undefined and the hit-gate never actually gated anything.
+  // AttackActivity#rollAttack sets rollConfig.target to the lone target's AC when there's
+  // exactly one (dnd5e.mjs / attack.mjs: `target: targets.length === 1 ? targets[0].ac :
+  // undefined`), which flows into the roll's own options the same way a save's DC does —
+  // giving D20Roll#isSuccess/isFailure something to compare against. Still a no-op for
+  // multi-target attacks (no single AC to compare to), same as before.
+  if (isFeatureEnabled("requireHitForGMAutoDamage")) {
+    const targetAC = roll.options?.target;
+    const isHit = isCritical || targetAC == null || roll.total >= targetAC;
+    if (!isHit) return;
+  }
+
   const attackMode = roll.options?.attackMode;
   const ammoId = roll.options?.ammunition;
   const ammunition = ammoId ? activity.actor?.items.get(ammoId) : undefined;
-
-  const targetAC = processData?.target;
-  const isHit = isCritical || targetAC == null || roll.total >= targetAC;
-  if (!isHit) return;
 
   const usageMessage = findActivityMessage(activity);
   setTimeout(() => {

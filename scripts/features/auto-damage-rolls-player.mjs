@@ -1,13 +1,8 @@
 import { MODULE_ID } from "../constants.mjs";
 import { isFeatureEnabled } from "../settings.mjs";
-import { activityHasDamage, findActivityMessage, rollDamageAndLink, registerSaveRerenderListener } from "../damage-roll-utils.mjs";
+import { activityHasDamage, findActivityMessage, rollDamageAndLink } from "../damage-roll-utils.mjs";
 
 const ROLL_DELAY_MS = 50;
-
-// usageMessageId → { damageMessageId }
-const pendingSaveActivities = new Map();
-const debounceTimers = new Map();
-registerSaveRerenderListener(pendingSaveActivities, debounceTimers);
 
 // Player-facing mirror of auto-damage-rolls.mjs: automatically triggers the damage roll
 // a player would otherwise click a separate button for, without touching how that roll
@@ -30,11 +25,7 @@ Hooks.on("dnd5e.postUseActivity", (activity, ...rest) => {
   const usageMessageId = results?.message?.id;
 
   setTimeout(async () => {
-    const dmgMsg = await rollDamageAndLink(activity, { originatingMessageId: usageMessageId });
-
-    if (activity.type === "save" && usageMessageId) {
-      pendingSaveActivities.set(usageMessageId, { damageMessageId: dmgMsg?.id ?? null });
-    }
+    await rollDamageAndLink(activity, { originatingMessageId: usageMessageId });
   }, ROLL_DELAY_MS);
 });
 
@@ -56,8 +47,11 @@ Hooks.on("dnd5e.postRollAttack", (rolls, processData) => {
 
   // Unlike the GM version (always hit-gated), whether misses also auto-roll damage is
   // a world/GM-controlled choice here — some tables want to see the damage regardless.
+  //
+  // roll.options.target, not processData.target — see the identical fix/comment in
+  // auto-damage-rolls.mjs; postRollAttack's payload has never carried a target/AC field.
   if (isFeatureEnabled("requireHitForPlayerAutoDamage")) {
-    const targetAC = processData?.target;
+    const targetAC = roll.options?.target;
     const isHit = isCritical || targetAC == null || roll.total >= targetAC;
     if (!isHit) return;
   }

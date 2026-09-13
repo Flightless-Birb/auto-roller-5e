@@ -1,0 +1,55 @@
+{
+  "AUTOROLLER5E.Settings.EnableAutoDamageRolls.Name": "Auto-Roll Damage",
+  "AUTOROLLER5E.Settings.EnableAutoDamageRolls.Hint": "Automatically rolls damage after the GM attacks, casts a spell, or uses another damaging ability.",
+
+  "AUTOROLLER5E.Settings.RequireHitForGMAutoDamage.Name": "Only Auto-Roll GM Damage on a Hit",
+  "AUTOROLLER5E.Settings.RequireHitForGMAutoDamage.Hint": "Only auto-rolls the GM's damage if the attack hits. Turn off to roll on a miss too.",
+
+  "AUTOROLLER5E.Settings.EnableAutoSaveRolls.Name": "Auto-Roll Saving Throws",
+  "AUTOROLLER5E.Settings.EnableAutoSaveRolls.Hint": "Automatically rolls saving throws for NPCs and monsters targeted by a spell or ability.",
+
+  "AUTOROLLER5E.Settings.EnableAutoRollConcentration.Name": "Auto-Roll Concentration Checks",
+  "AUTOROLLER5E.Settings.EnableAutoRollConcentration.Hint": "Automatically rolls concentration checks for GM-controlled NPCs and monsters when they take damage while concentrating.",
+
+  "AUTOROLLER5E.Settings.SkipRollConfigDialog.Name": "Skip Roll Configuration Prompts",
+  "AUTOROLLER5E.Settings.SkipRollConfigDialog.Hint": "Skips the advantage/disadvantage prompt for GM attacks and auto-rolled saves, rolling normally instead.",
+
+  "AUTOROLLER5E.Settings.SkipActivityConfigDialog.Name": "Skip Activity Configuration Prompts",
+  "AUTOROLLER5E.Settings.SkipActivityConfigDialog.Hint": "Skips the GM's activity usage prompt (spell level, concentration, etc.), using the default choices instead.",
+
+  "AUTOROLLER5E.Settings.EnablePlayerAutoDamageRolls.Name": "Auto-Roll My Damage",
+  "AUTOROLLER5E.Settings.EnablePlayerAutoDamageRolls.Hint": "Automatically rolls your own damage after a hit, instead of clicking the Damage button. The roll dialog still appears.",
+
+  "AUTOROLLER5E.Settings.RequireHitForPlayerAutoDamage.Name": "Only Auto-Roll Player Damage on a Hit",
+  "AUTOROLLER5E.Settings.RequireHitForPlayerAutoDamage.Hint": "Only auto-rolls a player's damage if the attack hits. Turn off to roll on a miss too.",
+
+  "AUTOROLLER5E.Settings.AnchorSelfRangeTemplates.Name": "Anchor Self-Range Cone/Ray Templates",
+  "AUTOROLLER5E.Settings.AnchorSelfRangeTemplates.Hint": "Anchors self-range cone and ray templates to your token instead of placing them freely. Requires the lib-wrapper module.",
+
+  "AUTOROLLER5E.Settings.EnableCascadeEndTurn.Name": "Cascade Turns for Grouped Combatants",
+  "AUTOROLLER5E.Settings.EnableCascadeEndTurn.Hint": "Skips straight through every combatant dnd5e groups together in the tracker, except the last, which gets a normal turn.",
+
+  "AUTOROLLER5E.Settings.EnableGroupTurnRingHighlight.Name": "Ring-Highlight Grouped Combatants' Turn",
+  "AUTOROLLER5E.Settings.EnableGroupTurnRingHighlight.Hint": "While it's a grouped combatant's turn, tints every token ring in that group, not just the one whose turn it technically is.",
+
+  "AUTOROLLER5E.Settings.EnableAutoNpcInitiative.Name": "Auto-Roll NPC Initiative",
+  "AUTOROLLER5E.Settings.EnableAutoNpcInitiative.Hint": "Automatically rolls initiative for GM-controlled NPCs and monsters the moment they're added to combat, skipping the initiative dialog.",
+
+  "AUTOROLLER5E.Settings.ApplyElevationToSelectedTokens.Name": "Apply Elevation to All Selected Tokens",
+  "AUTOROLLER5E.Settings.ApplyElevationToSelectedTokens.Hint": "Changing a token's elevation via its HUD applies the same change to every other currently-selected token too.",
+
+  "AUTOROLLER5E.Settings.ApplyStatusEffectsToSelectedTokens.Name": "Apply Status Effects to All Selected Tokens",
+  "AUTOROLLER5E.Settings.ApplyStatusEffectsToSelectedTokens.Hint": "Toggling a status effect via a token's HUD applies the same toggle to every other currently-selected token too.",
+
+  "AUTOROLLER5E.Menu.GmCombatAutomation.Title": "GM Combat Automation",
+  "AUTOROLLER5E.Menu.GmCombatAutomation.Hint": "Auto-rolling damage, saves, and concentration for the GM, plus roll/activity prompt skips.",
+
+  "AUTOROLLER5E.Menu.PlayerCombatAutomation.Title": "Player Combat Automation",
+  "AUTOROLLER5E.Menu.PlayerCombatAutomation.Hint": "Per-player conveniences for rolling their own damage and anchoring self-range templates.",
+
+  "AUTOROLLER5E.Menu.CombatTrackerAutomation.Title": "Combat Tracker Automation",
+  "AUTOROLLER5E.Menu.CombatTrackerAutomation.Hint": "Turn-cascading, visual highlighting, and initiative rolling for grouped/GM-controlled combatants in the tracker.",
+
+  "AUTOROLLER5E.Menu.TokenHudAutomation.Title": "Token HUD Automation",
+  "AUTOROLLER5E.Menu.TokenHudAutomation.Hint": "Applies elevation changes and status-effect toggles made via the Token HUD to every currently-selected token, not just one at a time."
+}

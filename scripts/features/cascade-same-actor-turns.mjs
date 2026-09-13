@@ -1,17 +1,7 @@
 import { MODULE_ID } from "../constants.mjs";
-import { isFeatureEnabled } from "../settings.mjs";
-import { isActiveGM } from "../utils.mjs";
+import { groupingKey, shouldHandleFeature } from "../utils.mjs";
 
 const ROLL_DELAY_MS = 50;
-
-// dnd5e's own Combatant5e#getGroupingKey() (dnd5e.mjs ~79289) is what the combat
-// tracker already uses to visually cluster combatants sharing an unlinked token's
-// source actor (same token.baseActor.id, same initiative, same disposition) — it
-// returns null for linked tokens, which never group. Reusing it here means this
-// feature follows exactly whatever dnd5e itself considers "the same group."
-function groupingKey(combatant) {
-  return combatant?.getGroupingKey?.() ?? null;
-}
 
 // True when `combatant` is the last member of its group in turn order — the point
 // where the cascade stops and hands control back for a normal turn. Recharge rolls,
@@ -35,8 +25,8 @@ let cascadeCount = 0;
 // update has already been applied. Gating on the single active GM avoids a multi-GM
 // table each independently continuing the same cascade.
 Hooks.on("combatTurnChange", (combat, prior, current) => {
-  if (!game.user.isGM || !isActiveGM()) return;
-  if (!isFeatureEnabled("enableCascadeEndTurn")) return;
+  if (!shouldHandleFeature("enableCascadeEndTurn")) return;
+  if (!current) return;
 
   const currentCombatant = combat.combatants.get(current.combatantId);
   const key = groupingKey(currentCombatant);

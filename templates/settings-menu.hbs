@@ -1,0 +1,18 @@
+<div>
+  <fieldset>
+    {{#each fields}}
+    <div class="form-group">
+      <label for="{{key}}">{{name}}</label>
+      <div class="form-fields">
+        <input type="checkbox" id="{{key}}" name="{{key}}" {{checked value}}>
+      </div>
+      {{#if hint}}<p class="hint">{{hint}}</p>{{/if}}
+    </div>
+    {{/each}}
+  </fieldset>
+
+  <button type="submit" class="save-changes">
+    <i class="fa-solid fa-save"></i>
+    {{localize "SETTINGS.Save"}}
+  </button>
+</div>

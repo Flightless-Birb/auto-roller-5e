@@ -2,6 +2,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { isFeatureEnabled } from "../settings.mjs";
 
 const MOVE_THROTTLE_MS = 20;
+const ANCHORABLE_SHAPE_TYPES = new Set(["cone", "ray", "line"]);
 
 // Closest point on a token's axis-aligned bounding rectangle to the ray from its
 // center toward (targetX, targetY) — i.e. where that ray exits the token's footprint.
@@ -20,87 +21,97 @@ function getTokenBorderPoint(token, targetX, targetY) {
   return { x: cx + dx * scale, y: cy + dy * scale };
 }
 
-// dnd5e.preCreateActivityTemplate fires once per placed template, before interactive
-// placement begins (AbilityTemplate.fromActivity, before drawPreview()/mouse handling
-// starts) — flagging here is what the movement wrapper below reads per-template. A
-// self-range cone/ray only ever makes sense originating from the caster, so leaving it
-// as a freely-draggable origin (dnd5e's default) is a manual correction every time.
+// dnd5e 6.0 replaced the old AbilityTemplate/MeasuredTemplate placement flow with
+// TemplatePlacement, which places Regions via core Foundry's own
+// RegionLayer#placeRegion(s) — confirmed directly in source
+// (module/documents/activity/mixin.mjs calls TemplatePlacement.fromActivity, never
+// AbilityTemplate, for every activity that places an area; AbilityTemplate itself still
+// exists but nothing in normal play calls it anymore). dnd5e.preCreateActivityTemplate
+// (fired only from the now-dead AbilityTemplate.fromActivity) was replaced by
+// dnd5e.preCreateMeasuredTemplate, fired from TemplatePlacement.fromActivity before
+// interactive placement begins, with a differently-shaped payload: config.shapes is an
+// array of {type, size, width, height} — "type" being a Region shape type ("cone",
+// "ray"/"line", "emanation", etc.), not a MeasuredTemplate "t" code.
 //
-// Unlike the rest of this module, this isn't gated to GM-performed actions: it's a
-// placement-preview convenience with no downside for anyone, so it's controlled purely
-// by each user's own user-scoped setting (checked here, on whoever is placing the
-// template) rather than by who's using it.
-Hooks.on("dnd5e.preCreateActivityTemplate", (activity, templateData) => {
+// This sets a one-shot pending state read by the placeRegions wrapper below, the same
+// role templateData flags played for the old _onMovePlacement wrapper — there's no
+// equivalent "flag this specific placement" field on the Region-placement config itself
+// to stash it on instead.
+let pendingAnchor = null;
+
+Hooks.on("dnd5e.preCreateMeasuredTemplate", (activity, config) => {
+  pendingAnchor = null;
   if (!isFeatureEnabled("anchorSelfRangeTemplates")) return;
-  if (!["cone", "ray"].includes(templateData.t)) return;
+  if (!config.shapes?.some((s) => ANCHORABLE_SHAPE_TYPES.has(s.type))) return;
   if (activity.range?.units !== "self") return;
 
   const token = activity.actor?.token?.object ?? activity.actor?.getActiveTokens()[0];
   if (!token) return;
 
-  foundry.utils.setProperty(templateData, `flags.${MODULE_ID}.anchorToToken`, true);
-  foundry.utils.setProperty(templateData, `flags.${MODULE_ID}.sourceTokenUuid`, token.document.uuid);
+  pendingAnchor = { sourceTokenUuid: token.document.uuid };
 });
 
 let lastMoveTime = 0;
 
-// Wraps AbilityTemplate#_onMovePlacement, the mousemove handler dnd5e binds fresh per
-// placement in activatePreviewListeners (`this._onMovePlacement.bind(this)`, read at
-// preview-start time), so patching the prototype method here takes effect for every
-// future placement without needing to re-register anything. For flagged templates this
-// replaces free-drag placement with "follow the mouse's direction from the token's own
-// border" instead — same idea as midi-qol's equivalent for this dnd5e version, minus
-// the range-clamping behavior this module doesn't implement.
-function anchoredMovePlacement(wrapped, event) {
-  const anchorToToken = this.document.flags?.[MODULE_ID]?.anchorToToken;
-  if (!anchorToToken) return wrapped(event);
+// Wraps RegionLayer#placeRegions — the shared core method behind ALL interactive Region
+// placement, used far beyond just dnd5e templates, which is exactly why this only ever
+// touches its behavior when the pending-anchor flag set above is present, consuming
+// (and clearing) it immediately so this can never leak into an unrelated placement.
+//
+// A custom onMove callback is core Foundry's own supported extension point for this
+// (RegionLayer#placeRegion(s) options: onMove/onRotate/onChange/preConfirm/preSkip),
+// confirmed in client/canvas/layers/regions.mjs's #movePlacement — returning `false`
+// from onMove skips the default `shape.move(position, {snap})` positioning for that
+// event, and the caller commits whatever state this leaves `shape` in via
+// `document.updateSource({shapes: [...]})` and refreshes the preview regardless, so
+// there's no need to touch the document or trigger a refresh manually the way the old
+// _onMovePlacement wrapper had to. onRotate (mouse-wheel rotation, dnd5e's own default
+// for cone/ray) is suppressed the same way while anchored, since mixing wheel-rotate
+// with mouse-follow-rotate would just have each one immediately undo the other.
+function anchoredPlaceRegions(wrapped, data, options = {}) {
+  const anchor = pendingAnchor;
+  pendingAnchor = null;
+  if (!anchor) return wrapped(data, options);
 
-  const sourceTokenUuid = this.document.flags?.[MODULE_ID]?.sourceTokenUuid;
-  const token = sourceTokenUuid ? fromUuidSync(sourceTokenUuid)?.object : null;
-  if (!token) return wrapped(event);
+  const token = fromUuidSync(anchor.sourceTokenUuid)?.object;
+  if (!token) return wrapped(data, options);
 
-  event.stopPropagation();
-  const now = Date.now();
-  if (now - lastMoveTime <= MOVE_THROTTLE_MS) return;
-  lastMoveTime = now;
+  const onMove = (args) => {
+    const now = Date.now();
+    if (now - lastMoveTime <= MOVE_THROTTLE_MS) return false;
+    lastMoveTime = now;
 
-  const mouse = event.data.getLocalPosition(this.layer);
-  const border = getTokenBorderPoint(token, mouse.x, mouse.y);
-  const direction = Math.toDegrees(Math.atan2(mouse.y - border.y, mouse.x - border.x));
-  const snapped = this.getSnappedPosition({ x: border.x, y: border.y });
+    const { shape, position, snap } = args;
+    const border = getTokenBorderPoint(token, position.x, position.y);
+    // 5e's own placement rule for a template's origin (corner, center, or edge midpoint
+    // of a grid square) is exactly what ClientShapeData#_getSnappedPoint already
+    // implements for the *default* (non-anchored) move() — CONST.GRID_SNAPPING_MODES
+    // CENTER | VERTEX | EDGE_MIDPOINT at resolution 1 (confirmed in
+    // client/data/shapes.mjs). Bypassing move() to anchor the origin to the token's
+    // border also bypassed that snapping entirely; calling the same method ourselves on
+    // the computed border point keeps the anchored origin honoring the same rule a
+    // freely-placed template's origin would.
+    const origin = snap ? shape._getSnappedPoint(border) : border;
+    let rotation = Math.toDegrees(Math.atan2(position.y - origin.y, position.x - origin.x));
+    rotation = snap ? shape._getSnappedRotation(rotation) : rotation.toNearest(0.01);
 
-  this.document.updateSource({ x: snapped.x, y: snapped.y, direction });
-  this.refresh();
+    shape.updateSource({ x: origin.x, y: origin.y, rotation });
+    return false;
+  };
+
+  return wrapped(data, { ...options, onMove, onRotate: () => false });
 }
 
-// This targets AbilityTemplate, dnd5e's pre-6.0.0 placement flow — the in-development
-// 6.0.x branch replaces it with a Region-based TemplatePlacement system entirely, so
-// wrapping this same method there would either register against a class that no longer
-// exists (a hard error) or silently do nothing if a deprecated shim of it lingers but
-// isn't actually in the active placement path anymore. Neither is worth risking, so
-// this only ever attempts registration below dnd5e 6.0.0.
-const MAX_COMPATIBLE_DND5E_VERSION = "6.0.0";
-
-// Registration only depends on version/libWrapper availability, not on the setting's
-// current value — Hooks.once("init") fires exactly once, at world load, so gating
-// registration on a live setting check here would mean toggling the setting later in
-// the same session could never take effect without a full reload. The setting itself
-// is still checked dynamically, every time a template is placed, in the
-// dnd5e.preCreateActivityTemplate handler above — that's what actually turns the
-// behavior on/off, immediately, without needing this to re-run.
 Hooks.once("init", () => {
-  if (!foundry.utils.isNewerVersion(MAX_COMPATIBLE_DND5E_VERSION, game.system.version)) {
-    console.warn(
-      `${MODULE_ID} | Anchor Self-Range Cone/Ray Templates targets dnd5e's pre-6.0.0 AbilityTemplate `
-      + `placement flow and is not available on dnd5e ${game.system.version}.`
-    );
-    return;
-  }
-
   if (typeof libWrapper === "undefined") {
     console.error(`${MODULE_ID} | lib-wrapper is required for self-range template anchoring but is not active.`);
     return;
   }
 
-  libWrapper.register(MODULE_ID, "dnd5e.canvas.AbilityTemplate.prototype._onMovePlacement", anchoredMovePlacement, "MIXED");
+  libWrapper.register(
+    MODULE_ID,
+    "foundry.canvas.layers.RegionLayer.prototype.placeRegions",
+    anchoredPlaceRegions,
+    "MIXED"
+  );
 });

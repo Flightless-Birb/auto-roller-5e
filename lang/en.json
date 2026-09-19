@@ -17,6 +17,9 @@
   "AUTOROLLER5E.Settings.SkipActivityConfigDialog.Name": "Skip Activity Configuration Prompts",
   "AUTOROLLER5E.Settings.SkipActivityConfigDialog.Hint": "Skips the GM's activity usage prompt (spell level, concentration, etc.), using the default choices instead.",
 
+  "AUTOROLLER5E.Settings.EnableSelfRangeAutoTarget.Name": "Auto-Target Self for Self-Range Activities",
+  "AUTOROLLER5E.Settings.EnableSelfRangeAutoTarget.Hint": "For activities with a range of self and no area template, forces the chat card's recorded target to just the token that used it, so a forgotten manual target never blocks applying its effects.",
+
   "AUTOROLLER5E.Settings.EnablePlayerAutoDamageRolls.Name": "Auto-Roll My Damage",
   "AUTOROLLER5E.Settings.EnablePlayerAutoDamageRolls.Hint": "Automatically rolls your own damage after a hit, instead of clicking the Damage button. The roll dialog still appears.",
 

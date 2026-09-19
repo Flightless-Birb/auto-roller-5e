@@ -2,21 +2,10 @@ import { MODULE_ID } from "../constants.mjs";
 import { isFeatureEnabled } from "../settings.mjs";
 import { isGmControlledActor, shouldHandleFeature } from "../utils.mjs";
 import { activityHasDamage, waitForDamageMessage } from "../damage-roll-utils.mjs";
+import { targetDescriptor, fixTargetDisplayMode } from "../chat-target-utils.mjs";
 
 const ROLL_DELAY_MS = 50;
 const PENDING_TARGETS_TTL_MS = 5 * 60 * 1000;
-
-// Mirrors TargetsField.getDescriptors()'s shape ({ name, img, actor, token, ac }, dnd5e
-// 6.0's replacement for the old getTargetDescriptors util) so patched system data looks
-// identical to what dnd5e itself would have written had the caster targeted these tokens
-// by hand. Takes the token placeable itself (not just its actor) since the schema now
-// records the actor and token UUIDs as two separate fields rather than one ambiguous uuid.
-function targetDescriptor(token) {
-  const actor = token?.actor;
-  if (!actor?.uuid || !token?.document?.uuid) return null;
-  const ac = actor.statuses?.has("coverTotal") ? null : (actor.system?.attributes?.ac?.value ?? null);
-  return { name: actor.name, img: actor.img, actor: actor.uuid, token: token.document.uuid, ac };
-}
 
 // dnd5e 6.0 moved chat-message linkage off flags onto dedicated per-type system data
 // models: flags.dnd5e.activity.uuid -> system.activity.uuid.
@@ -51,39 +40,6 @@ function findMessageByActivityUuid(activityUuid, predicate = () => true) {
 // behind their own confirmation dialog, matched an older test cast's already-resolved
 // damage message and updated that instead of ever reaching this pending path).
 const pendingAreaTargets = new Map();
-
-// RecordedTargetsElement (dnd5e 6.0's target-pill list, shared by the usage and damage
-// cards — client/applications/components/recorded-targets.mjs) locks in a "targeted" vs
-// "selected" display mode the first time it renders, and caches that choice on
-// message._targetState.mode — which survives every later re-render of the same message.
-// A usage/damage message for an area activity is necessarily first rendered with
-// system.targets still empty (nobody's been auto-targeted yet, since placement hasn't
-// finished), so that very first render's RecordedTargetsElement sees !hasRecordedTargets
-// and locks in "selected" mode — meaning it reads canvas.tokens.controlled from then on,
-// not system.targets, no matter how correctly we later populate it. This module only
-// *targets* the affected tokens (Foundry's reticle), never selects them, so "selected"
-// mode always shows "No Targets" regardless of what system.targets says.
-//
-// Resetting the cached mode (message._targetState.mode = "") before writing
-// system.targets was the first fix attempted here, on the theory that update()'s own
-// internal re-render would then re-evaluate correctly against the fresh data. Confirmed
-// live that this isn't reliable: logging showed the cached mode was already "selected"
-// again by the time our own .then() callback ran, despite system.targets being correctly
-// populated by then — the re-render triggered by the update races ahead of that same
-// update's data actually settling, a timing race inside Foundry's own update/render
-// pipeline that can't be out-ordered from outside it by resetting a cache beforehand.
-//
-// What does work: once the update has actually resolved (system.targets confirmed
-// populated at that point), directly set .targetingMode on the *live, currently
-// connected* element, if one exists. Unlike the cached mode, that setter re-evaluates
-// hasRecordedTargets fresh every time it's invoked — by now it's true, so it locks
-// "targeted" correctly and rebuilds the target list itself, without waiting on (or
-// racing) another render.
-function fixTargetDisplayMode(message) {
-  if (message?._targetState) message._targetState.mode = "";
-  const el = document.querySelector(`[data-message-id="${message.id}"] recorded-targets`);
-  if (el) el.targetingMode = "targeted";
-}
 
 Hooks.on("createChatMessage", (message) => {
   if (!shouldHandleFeature("enableAutoSaveRolls")) return;

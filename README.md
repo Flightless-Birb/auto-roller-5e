@@ -48,6 +48,12 @@ When a GM-controlled NPC or monster that's concentrating on an effect takes dama
 
 Like the saving-throw feature, this reacts to a chat message that's synced to every client rather than to who caused the damage, so it gates on the concentrating actor's ownership (no connected non-GM owner) rather than on who dealt the damage, and only the table's single active GM account acts to avoid duplicate rolls.
 
+### Auto-Target Self for Self-Range Activities (on by default)
+
+An activity with a range of Self and no area template (Shield, Rage, Absorb Elements, and similar) can only ever logically affect its caster, but dnd5e still records whatever the caster actually had targeted or selected at the moment they used it — often nothing, or leftover targets from a previous action — leaving the GM to manually retarget before applying its effects or damage. When enabled, this forces that activity's chat card to record just the token that used it, ignoring whatever else was or wasn't targeted.
+
+Unlike this module's roll automations, this isn't restricted to GM-controlled casters — a player forgetting to target themselves for a self-buff is the common case this fixes — since it only corrects what's shown on the GM's own client (the one that will apply the activity's effects/damage either way), not who's allowed to act. Self-range activities that *do* have an area template (Burning Hands, Thunderwave, and other cone/sphere-from-self spells) are untouched — those still need their real, placed-area targets, which the saving-throw automation above already handles.
+
 ### Skip Roll Configuration Prompts (optional)
 
 Attack rolls and saving throws normally show a dialog for picking advantage/normal/disadvantage and adding a situational bonus before the roll happens. When enabled, this setting skips that dialog for GM-performed attack rolls and for this module's auto-rolled saving throws, rolling with default values instead — removing another manual step from the GM's turn. Player-triggered rolls are never affected.
@@ -105,6 +111,7 @@ Rather than a single flat settings list, the module's entry in Foundry's Configu
 - **Only Auto-Roll GM Damage on a Hit** (world setting, default **on** — turn off to have the GM's auto-rolled damage trigger even on a miss)
 - **Auto-Roll Saving Throws** (world setting, default **on**)
 - **Auto-Roll Concentration Checks** (world setting, default **on**)
+- **Auto-Target Self for Self-Range Activities** (world setting, default **on**)
 - **Skip Roll Configuration Prompts** (world setting, default **off** — it removes the chance to apply situational advantage/disadvantage per roll, so it's opt-in)
 - **Skip Activity Configuration Prompts** (world setting, default **off** — it removes the chance to choose things like upcasting a spell or opting out of resource consumption, so it's opt-in)
 

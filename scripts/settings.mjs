@@ -65,6 +65,15 @@ Hooks.once("init", () => {
     default: false,
   });
 
+  game.settings.register(MODULE_ID, "enableSelfRangeAutoTarget", {
+    name: "AUTOROLLER5E.Settings.EnableSelfRangeAutoTarget.Name",
+    hint: "AUTOROLLER5E.Settings.EnableSelfRangeAutoTarget.Hint",
+    scope: "world",
+    config: false,
+    type: Boolean,
+    default: true,
+  });
+
   // --- Player Combat Automation ---
   game.settings.register(MODULE_ID, "enablePlayerAutoDamageRolls", {
     name: "AUTOROLLER5E.Settings.EnablePlayerAutoDamageRolls.Name",
@@ -155,6 +164,7 @@ Hooks.once("init", () => {
         "enableAutoRollConcentration",
         "skipRollConfigDialog",
         "skipActivityConfigDialog",
+        "enableSelfRangeAutoTarget",
       ],
     }),
     restricted: true,

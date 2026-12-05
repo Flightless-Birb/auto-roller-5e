@@ -2,7 +2,7 @@
   "id": "auto-roller-5e",
   "title": "Auto Roller 5e",
   "description": "GM-side automation for the dnd5e system that speeds up running the game without adding complexity or extra steps to existing player workflows.",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14"

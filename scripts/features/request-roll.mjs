@@ -41,7 +41,9 @@ const HANDLER_KEYS = new Set(Object.values(HANDLERS).map((h) => h.key));
 // dnd5e's request card heads its actor list "Party Members", written for group requests.
 // These requests are always for one player's character, so the heading is dropped from
 // this module's cards (identified by their handler) each time one renders.
-Hooks.on("renderChatMessageHTML", (message, html) => {
+// dnd5e.renderChatMessage, not core's renderChatMessageHTML: ChatMessage5e#renderHTML
+// only inserts the card's own markup after core's hook has already fired.
+Hooks.on("dnd5e.renderChatMessage", (message, html) => {
   if ((message.type !== "request") || !HANDLER_KEYS.has(message.system?.handler)) return;
   html.querySelector(".targets > strong")?.remove();
 });

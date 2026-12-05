@@ -21,7 +21,18 @@ function isSelfOnlyActivity(activity) {
   // placed-area targets — only a bare self-range activity with no template affects just
   // the caster.
   if (activity.target?.template?.type) return false;
-  return true;
+  // An activity whose "affects" names some other kind of target (allies, enemies, a
+  // number of creatures) keeps whatever the caster actually targeted.
+  const affects = activity.target?.affects?.type;
+  return !affects || (affects === "self");
+}
+
+// The token that used the activity, from the card's own speaker — reliable even when the
+// GM is viewing another scene, and the right one for a linked actor with several tokens.
+function casterToken(message, activity) {
+  return message.getAssociatedToken?.()
+    ?? activity.actor?.token
+    ?? activity.actor?.getActiveTokens(false, true)[0];
 }
 
 Hooks.on("createChatMessage", (message) => {
@@ -34,7 +45,7 @@ Hooks.on("createChatMessage", (message) => {
   const activity = fromUuidSync(activityUuid);
   if (!isSelfOnlyActivity(activity)) return;
 
-  const token = activity.actor?.token?.object ?? activity.actor?.getActiveTokens()[0];
+  const token = casterToken(message, activity);
   const descriptor = token ? targetDescriptor(token) : null;
   if (!descriptor) return;
 

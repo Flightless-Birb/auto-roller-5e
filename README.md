@@ -29,7 +29,8 @@ Each player enables this for themselves (it doesn't affect anyone else), and it 
 dnd5e has no built-in automation for *target* saving throws: when a save-requiring activity (e.g. a spell) is used against a group of creatures, someone still has to manually select the affected tokens and click the roll button for every single prompt. This feature rolls those saves automatically for any targeted actor that has no connected player owner — i.e. NPCs and monsters, not player characters — leaving player-controlled saves untouched.
 
 - **Directly targeted activities** — targets are read from the activity's own recorded target list, so this covers single- and multi-target save activities exactly as the caster targeted them.
-- **Area-of-effect activities** — dnd5e doesn't auto-target tokens under a placed area shape, so this checks which tokens actually fall inside the placed shape and rolls saves for the GM-controlled ones among them. If the casting token can be identified and the scene uses Foundry v14 Scene Levels, this is further constrained to tokens on the same level as the caster, so a spell on one floor of a multi-story building doesn't catch tokens directly above or below on a different story.
+- **Area-of-effect activities** — dnd5e doesn't auto-target tokens under a placed area shape, so this checks which tokens actually fall inside the placed shape and rolls saves for the GM-controlled ones among them. This works whichever scene the GM is viewing. On a scene using Foundry v14 Scene Levels, only tokens on the level the area was placed on are included, so a spell on one floor of a multi-story building doesn't catch tokens directly above or below. For a Self-range area (a cone, line, or emanation from the caster) the caster isn't included, and an activity that affects only allies or only enemies includes only tokens with the same (or a different) disposition as the caster.
+- Defeated creatures aren't rolled for, and no creature rolls twice for the same card — e.g. when the card's Place Template button is used again to correct a misplaced area.
 - If an activity allows a choice of ability (e.g. "Dexterity or Constitution"), the target's better save is used, matching the "your choice" wording of the rule.
 
 Area placement is read from dnd5e's `Region`-based backend (`TemplatePlacement`, matching Foundry v14's Scene Regions framework, which absorbed the old `MeasuredTemplate` document type entirely).
@@ -42,6 +43,21 @@ Saves wait for damage before rolling only in the one case where that's fast and 
 
 Each auto-rolled save is stamped with the same `system.origin` link back to its usage message that a manually-clicked save gets, which is what lets dnd5e's own damage card correctly recognize and account for it: dnd5e 6.0 natively pre-selects each target's Apply Damage multiplier once their save result is known, based on the activity's "Damage on Save" setting (no damage / half damage — full needs no change, since that's the card's default anyway). This module doesn't do anything extra for that anymore — it's dnd5e's own behavior now, and it works the same for both this module's auto-rolled saves and anyone's manual ones.
 
+### Link Manually Rolled Saves to Activity Cards (on by default)
+
+A save rolled from the activity card's own Save button is attached to that card, so it shows in the card's results and sets the damage card's half/no-damage multiplier. A save rolled any other way, most often from the character sheet, isn't, and the GM has to sort it out by hand. When enabled, this attaches such a save to the card it belongs to, the same way the card's button would have, including the DC (without it dnd5e can't tell success from failure).
+
+A save is only attached when all of these hold:
+
+- it's an ordinary ability save (not concentration or death) that isn't already attached to a card;
+- a save activity's card was posted within the previous **2 minutes**, allowing that save's ability;
+- the creature that rolled is one of that card's recorded targets, and that target has **no save attached to the card yet** (a re-roll or a second roll is left alone);
+- the roll doesn't already carry a different DC.
+
+If several cards qualify, the most recent wins. If an area spell's targets aren't known yet when the save is rolled (the area hasn't finished being placed), it's retried once the card's targets are filled in.
+
+There's no separate wait for damage: the damage card's multiplier is computed from the card's attached saves whenever it renders, so a damage card rolled before or after the saves picks them up either way.
+
 ### Automatic Concentration Checks (GM-controlled targets only)
 
 When a GM-controlled NPC or monster that's concentrating on an effect takes damage, dnd5e prompts a concentration check but still requires someone to click it. When enabled, this feature rolls that check automatically the moment the prompt appears, the same way the saving-throw feature above rolls target saves — leaving player characters' own concentration checks untouched, since those should stay in the player's hands.
@@ -52,13 +68,19 @@ Like the saving-throw feature, this reacts to a chat message that's synced to ev
 
 An activity with a range of Self and no area template (Shield, Rage, Absorb Elements, and similar) can only ever logically affect its caster, but dnd5e still records whatever the caster actually had targeted or selected at the moment they used it — often nothing, or leftover targets from a previous action — leaving the GM to manually retarget before applying its effects or damage. When enabled, this forces that activity's chat card to record just the token that used it, ignoring whatever else was or wasn't targeted.
 
-Unlike this module's roll automations, this isn't restricted to GM-controlled casters — a player forgetting to target themselves for a self-buff is the common case this fixes — since it only corrects what's shown on the GM's own client (the one that will apply the activity's effects/damage either way), not who's allowed to act. Self-range activities that *do* have an area template (Burning Hands, Thunderwave, and other cone/sphere-from-self spells) are untouched — those still need their real, placed-area targets, which the saving-throw automation above already handles.
+Unlike this module's roll automations, this isn't restricted to GM-controlled casters — a player forgetting to target themselves for a self-buff is the common case this fixes — since it only corrects what's shown on the GM's own client (the one that will apply the activity's effects/damage either way), not who's allowed to act. Activities whose target is something other than the caster (allies, enemies, a number of creatures) keep whatever was actually targeted, and self-range activities that *do* have an area template (Burning Hands, Thunderwave, and other cone/sphere-from-self spells) are untouched — those still need their real, placed-area targets, which the saving-throw automation above already handles.
 
 ### Skip Roll Configuration Prompts (optional)
 
 Attack rolls and saving throws normally show a dialog for picking advantage/normal/disadvantage and adding a situational bonus before the roll happens. When enabled, this setting skips that dialog for GM-performed attack rolls and for this module's auto-rolled saving throws, rolling with default values instead — removing another manual step from the GM's turn. Player-triggered rolls are never affected.
 
 This is separate from the two features above and can be toggled independently — for example, keep auto-rolling damage and saves, but still see the prompt so you can apply situational advantage/disadvantage by hand.
+
+Hold **Shift** when clicking an attack to get the prompt anyway for that one roll. (This reverses dnd5e's usual meaning of Shift-click, which is "skip the prompt" — with the prompt already skipped, Shift brings it back.)
+
+### Skip Ability/Skill/Save Configuration Prompts (optional)
+
+The same as above, for the GM's ability checks, skill checks, tool checks, and saving throws (including concentration saves, and initiative rolled with its dialog, since dnd5e treats that as an ability check). It also skips the "Ability Check or Saving Throw?" prompt that some ways of rolling an ability show (macros, hotbar entries, and some other modules — dnd5e's own sheets have separate check and save buttons), going straight to the saving throw. Hold **Shift** when clicking to get the standard prompt instead. Player-triggered rolls are never affected.
 
 ### Skip Activity Configuration Prompts (optional)
 
@@ -76,11 +98,11 @@ This targets core Foundry's own `RegionLayer#placeRegions` — the shared placem
 
 The combat tracker already visually groups combatants that share an unlinked token's source actor — e.g. five identical goblins dropped onto the scene. When enabled, every member of that group except the last is automatically skipped straight through, landing on a normal, un-skipped turn only for the group's final member — instead of requiring a manual click through each identical, uninteresting turn. Only the last member's turn gets a real pause because recharge rolls, legendary actions, and other start-of-turn effects need one to actually be seen and used, not just to fire and vanish in a rapid, back-to-back chain.
 
-This extends dnd5e's own grouping concept rather than inventing a separate one — it reuses the exact same "same source actor" definition the tracker's own visual grouping already uses. Since group membership always shares one initiative slot, a group can never span a round boundary, and the skip is bounded by the group's own size, so a combat made up entirely of one group still reaches its last member and stops rather than cascading forever.
+This extends dnd5e's own grouping concept rather than inventing a separate one — it reuses the exact same "same source actor" definition the tracker's own visual grouping already uses. Since group membership always shares one initiative slot, a group can never span a round boundary, and the skip is bounded by the group's own size, so a combat made up entirely of one group still reaches its last member and stops rather than cascading forever. Only moving forward cascades: stepping back with Previous Turn lands on that combatant normally.
 
 ### Ring-Highlight Grouped Combatants' Turn (optional)
 
-While it's a grouped combatant's turn, tints every token ring in that group — not just whichever single member technically holds the turn — using Foundry's own Dynamic Token Ring system, restoring each token's original ring color once a different group (or an ungrouped combatant) takes over. Tokens without a ring enabled are left alone, since there's nothing to tint.
+While it's a grouped combatant's turn, tints every token ring in that group — not just whichever single member technically holds the turn — using Foundry's own Dynamic Token Ring system, restoring each token's original ring color once a different group (or an ungrouped combatant) takes over. Tokens without a ring enabled are left alone, since there's nothing to tint. The original color is stored on the token itself, so a highlight is still undone correctly after a reload, a change of GM, or switching the setting off mid-group.
 
 The default tint is orange, matching the standard combat ring color. If core Foundry's turn marker "Disposition Tint" option is turned on (`core.combatTrackerConfig.turnMarker.disposition`, including per-token overrides where a token's own turn marker mode is set to "Custom"), it uses disposition colors instead (green for player characters, light blue for other friendly tokens, yellow for neutral, red for hostile, purple for secret) so the highlight looks consistent with how your table already colors turn indicators.
 
@@ -90,7 +112,7 @@ Unlike the cosmetic tint approach this replaced, this writes a real, synced chan
 
 Rolls initiative automatically for GM-controlled NPCs and monsters the moment they're added to combat, instead of requiring a manual roll (or a click on the tracker's "Roll NPCs" button) for every group added. Player characters are never affected — they always roll their own initiative as normal.
 
-Like the GM's own auto-rolled damage, this skips the roll straight past any configuration dialog (dnd5e's `Actor#rollInitiative`, as opposed to the dialog-driven `rollInitiativeDialog` the tracker's button uses, never shows one in the first place) — consistent with every other GM-side auto-roll in this module. A combatant that already has an initiative value by the time this fires (e.g. dnd5e's own initiative-group assignment for a combatant joining an existing group) is left alone rather than re-rolled.
+Like the GM's own auto-rolled damage, this skips the roll straight past any configuration dialog — consistent with every other GM-side auto-roll in this module. Combatants added together are rolled together in one call to the encounter they were added to, so dnd5e's group initiative setting applies: a group of identical monsters shares one initiative and stays grouped in the tracker (which the cascade and ring-highlight features rely on). A combatant that already has an initiative value by the time this fires (e.g. dnd5e's own initiative-group assignment for a combatant joining an existing group) is left alone rather than re-rolled.
 
 ### Token HUD Automation
 
@@ -101,23 +123,37 @@ Two independent, per-user opt-ins that make an edit made via one token's HUD (th
 
 Neither feature changes what happens with only one token selected, and both work purely on top of the existing HUD — no new dialogs or extra steps for the common single-token case.
 
+### Character Sheet Enhancement
+
+- **Spell Browser Button** — adds a "Browse Spells" button to the bottom of the character sheet's Spells tab. It opens dnd5e's compendium browser on the Spells tab, pre-filtered to the spell lists for each of the character's classes and subclasses (matched by identifier, then by name), and to spell levels 0 through the character's highest available spell slot (any slot type, including pact slots). The filters are only a starting point, not locked — they can be changed in the browser as normal.
+- **Equipment Browser Button** — adds a "Browse Equipment" button to the bottom of the character sheet's Inventory tab. It opens the compendium browser on the Items tab, filtered to the source "Player's Handbook (2024)" when the official 2024 Player's Handbook module is active. Without it, the button filters to the system's own SRD items instead (SRD 5.2 or SRD 5.1, following the world's rules version), with magical items excluded — so the Player's Handbook is never required. As with spells, the filters can be changed in the browser.
+
+### Player List Options (GM)
+
+Two extra entries on the right-click menu for a player in the players list (bottom left), next to core's own "Pull to Scene":
+
+- **Request Roll** — opens a small dialog, like Monk's TokenBar's request dialog but for that one player's character (their assigned character, or the only player character they own — you're told if there's neither): a DC (optionally shown on the card), a roll mode, and a grid of ability checks, saving throws, and skill checks. Clicking one posts dnd5e's own request card, which the player rolls from with their usual roll dialog; the card records the result and marks it as a success or failure against the DC, following dnd5e's Challenge Visibility setting. Anything other than a public roll is only shown to that player and the GMs. Hiding the DC only leaves it off the card's text — it's still stored with the request, as dnd5e needs it to judge the result.
+- **Pull to Level** — moves just that player to the scene and level you're viewing, the single-player version of a level's "Pull Everyone" in the scene navigation. Offered for any online player, like "Pull to Scene".
+
 ## Settings
 
-Rather than a single flat settings list, the module's entry in Foundry's Configure Settings adds three buttons, one per bucket, each opening a small dialog with just that bucket's toggles:
+Rather than a single flat settings list, the module's entry in Foundry's Configure Settings adds one button per bucket, each opening a small dialog with just that bucket's toggles:
 
 ### GM Combat Automation
 
 - **Auto-Roll Damage** (world setting, default **on**)
 - **Only Auto-Roll GM Damage on a Hit** (world setting, default **on** — turn off to have the GM's auto-rolled damage trigger even on a miss)
 - **Auto-Roll Saving Throws** (world setting, default **on**)
+- **Link Manually Rolled Saves to Activity Cards** (world setting, default **on**)
 - **Auto-Roll Concentration Checks** (world setting, default **on**)
 - **Auto-Target Self for Self-Range Activities** (world setting, default **on**)
 - **Skip Roll Configuration Prompts** (world setting, default **off** — it removes the chance to apply situational advantage/disadvantage per roll, so it's opt-in)
+- **Skip Ability/Skill/Save Configuration Prompts** (world setting, default **off** — same reasoning as the setting above)
 - **Skip Activity Configuration Prompts** (world setting, default **off** — it removes the chance to choose things like upcasting a spell or opting out of resource consumption, so it's opt-in)
 
 ### Player Combat Automation
 
-- **Auto-Roll My Damage** (per-user setting, default **on** — each player enables it for their own rolls; the usual roll dialog is never skipped, so nothing about their control over the roll changes)
+- **Auto-Roll My Damage** (per-user setting, default **off** — each player enables it for their own rolls; the usual roll dialog is never skipped, so nothing about their control over the roll changes)
 - **Only Auto-Roll Player Damage on a Hit** (world setting, default **on** — turn off to have players' auto-rolled damage trigger even on a miss)
 - **Anchor Self-Range Cone/Ray Templates** (per-user setting, default **off** — requires lib-wrapper and patches a dnd5e method rather than only reacting to hooks, so it's opt-in; each player and the GM enable it for themselves)
 
@@ -132,9 +168,19 @@ Rather than a single flat settings list, the module's entry in Foundry's Configu
 - **Apply Elevation to All Selected Tokens** (per-user setting, default **off**)
 - **Apply Status Effects to All Selected Tokens** (per-user setting, default **off**)
 
+### Player List
+
+- **Request Roll** (world setting, default **on**)
+- **Pull to Level** (world setting, default **on**)
+
+### Character Sheet Enhancement
+
+- **Spell Browser Button** (per-user setting, default **on**)
+- **Equipment Browser Button** (per-user setting, default **on**)
+
 ## Installation
 
-Requires the [lib-wrapper](https://foundryvtt.com/packages/lib-wrapper) module (used only by the optional Anchor Self-Range Cone/Ray Templates feature above, but declared as a dependency so it's installed and ready if you turn that setting on).
+Requires the [lib-wrapper](https://foundryvtt.com/packages/lib-wrapper) module. It's used by the Anchor Self-Range Cone/Ray Templates, Skip Ability/Skill/Save Configuration Prompts, and Apply Elevation to All Selected Tokens features, and by the area-of-effect saving throw automation to tell which activity card an area was placed from.
 
 Paste the manifest URL into the Foundry module installer:
 

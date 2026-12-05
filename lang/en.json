@@ -8,11 +8,17 @@
   "AUTOROLLER5E.Settings.EnableAutoSaveRolls.Name": "Auto-Roll Saving Throws",
   "AUTOROLLER5E.Settings.EnableAutoSaveRolls.Hint": "Automatically rolls saving throws for NPCs and monsters targeted by a spell or ability.",
 
+  "AUTOROLLER5E.Settings.LinkManualSaveRolls.Name": "Link Manually Rolled Saves to Activity Cards",
+  "AUTOROLLER5E.Settings.LinkManualSaveRolls.Hint": "When a targeted creature rolls a matching saving throw some other way (e.g. from their character sheet) within 2 minutes of a save activity being used, attaches it to that activity's card so it counts toward its results and the damage card's multiplier, just like a save rolled from the card's own button.",
+
   "AUTOROLLER5E.Settings.EnableAutoRollConcentration.Name": "Auto-Roll Concentration Checks",
   "AUTOROLLER5E.Settings.EnableAutoRollConcentration.Hint": "Automatically rolls concentration checks for GM-controlled NPCs and monsters when they take damage while concentrating.",
 
   "AUTOROLLER5E.Settings.SkipRollConfigDialog.Name": "Skip Roll Configuration Prompts",
-  "AUTOROLLER5E.Settings.SkipRollConfigDialog.Hint": "Skips the advantage/disadvantage prompt for GM attacks and auto-rolled saves, rolling normally instead.",
+  "AUTOROLLER5E.Settings.SkipRollConfigDialog.Hint": "Skips the advantage/disadvantage prompt for GM attacks and auto-rolled saves, rolling normally instead. Hold Shift when clicking an attack to get the prompt anyway.",
+
+  "AUTOROLLER5E.Settings.SkipAbilityConfigDialog.Name": "Skip Ability/Skill/Save Configuration Prompts",
+  "AUTOROLLER5E.Settings.SkipAbilityConfigDialog.Hint": "Skips the advantage/disadvantage prompt for the GM's ability checks, skill and tool checks, and saving throws, and goes straight to a saving throw instead of asking \"Ability Check or Saving Throw?\". Hold Shift when clicking to get the prompt anyway.",
 
   "AUTOROLLER5E.Settings.SkipActivityConfigDialog.Name": "Skip Activity Configuration Prompts",
   "AUTOROLLER5E.Settings.SkipActivityConfigDialog.Hint": "Skips the GM's activity usage prompt (spell level, concentration, etc.), using the default choices instead.",
@@ -27,7 +33,7 @@
   "AUTOROLLER5E.Settings.RequireHitForPlayerAutoDamage.Hint": "Only auto-rolls a player's damage if the attack hits. Turn off to roll on a miss too.",
 
   "AUTOROLLER5E.Settings.AnchorSelfRangeTemplates.Name": "Anchor Self-Range Cone/Ray Templates",
-  "AUTOROLLER5E.Settings.AnchorSelfRangeTemplates.Hint": "Anchors self-range cone and ray templates to your token instead of placing them freely. Requires the lib-wrapper module.",
+  "AUTOROLLER5E.Settings.AnchorSelfRangeTemplates.Hint": "Anchors self-range cone and ray templates to your token instead of placing them freely.",
 
   "AUTOROLLER5E.Settings.EnableCascadeEndTurn.Name": "Cascade Turns for Grouped Combatants",
   "AUTOROLLER5E.Settings.EnableCascadeEndTurn.Hint": "Skips straight through every combatant dnd5e groups together in the tracker, except the last, which gets a normal turn.",
@@ -44,6 +50,18 @@
   "AUTOROLLER5E.Settings.ApplyStatusEffectsToSelectedTokens.Name": "Apply Status Effects to All Selected Tokens",
   "AUTOROLLER5E.Settings.ApplyStatusEffectsToSelectedTokens.Hint": "Toggling a status effect via a token's HUD applies the same toggle to every other currently-selected token too.",
 
+  "AUTOROLLER5E.Settings.EnableSpellBrowserButton.Name": "Spell Browser Button",
+  "AUTOROLLER5E.Settings.EnableSpellBrowserButton.Hint": "Adds a button to the bottom of the character sheet's Spells tab that opens the compendium browser filtered to your classes' and subclasses' spell lists, up to your highest spell slot level.",
+
+  "AUTOROLLER5E.Settings.EnableEquipmentBrowserButton.Name": "Equipment Browser Button",
+  "AUTOROLLER5E.Settings.EnableEquipmentBrowserButton.Hint": "Adds a button to the bottom of the character sheet's Inventory tab that opens the compendium browser's Items tab, filtered to the 2024 Player's Handbook if it's active, or otherwise to the system's non-magical SRD items.",
+
+  "AUTOROLLER5E.SpellBrowserButton.Label": "Browse Spells",
+  "AUTOROLLER5E.EquipmentBrowserButton.Label": "Browse Equipment",
+
+  "AUTOROLLER5E.Menu.CharacterSheetEnhancement.Title": "Character Sheet Enhancement",
+  "AUTOROLLER5E.Menu.CharacterSheetEnhancement.Hint": "Conveniences added to the dnd5e character sheet.",
+
   "AUTOROLLER5E.Menu.GmCombatAutomation.Title": "GM Combat Automation",
   "AUTOROLLER5E.Menu.GmCombatAutomation.Hint": "Auto-rolling damage, saves, and concentration for the GM, plus roll/activity prompt skips.",
 
@@ -54,5 +72,24 @@
   "AUTOROLLER5E.Menu.CombatTrackerAutomation.Hint": "Turn-cascading, visual highlighting, and initiative rolling for grouped/GM-controlled combatants in the tracker.",
 
   "AUTOROLLER5E.Menu.TokenHudAutomation.Title": "Token HUD Automation",
-  "AUTOROLLER5E.Menu.TokenHudAutomation.Hint": "Applies elevation changes and status-effect toggles made via the Token HUD to every currently-selected token, not just one at a time."
+  "AUTOROLLER5E.Menu.TokenHudAutomation.Hint": "Applies elevation changes and status-effect toggles made via the Token HUD to every currently-selected token, not just one at a time.",
+
+  "AUTOROLLER5E.Settings.EnableRequestRollOption.Name": "Request Roll",
+  "AUTOROLLER5E.Settings.EnableRequestRollOption.Hint": "Adds \"Request Roll\" to a player's right-click menu in the players list. It asks that player's character for an ability check, saving throw, or skill check, posted as a dnd5e request card they roll from.",
+
+  "AUTOROLLER5E.Settings.EnablePullToLevelOption.Name": "Pull to Level",
+  "AUTOROLLER5E.Settings.EnablePullToLevelOption.Hint": "Adds \"Pull to Level\" to a player's right-click menu in the players list, moving just that player to the scene and level you're viewing — like a level's \"Pull Everyone\", for one player.",
+
+  "AUTOROLLER5E.Menu.PlayerList.Title": "Player List",
+  "AUTOROLLER5E.Menu.PlayerList.Hint": "Extra options on the right-click menu for players in the players list.",
+
+  "AUTOROLLER5E.PlayerList.RequestRoll": "Request Roll",
+  "AUTOROLLER5E.PlayerList.PullToLevel": "Pull to Level",
+  "AUTOROLLER5E.PlayerList.NoLevel": "There's no scene or level being viewed to pull the player to.",
+
+  "AUTOROLLER5E.RequestRoll.Title": "Request Roll",
+  "AUTOROLLER5E.RequestRoll.DC": "DC",
+  "AUTOROLLER5E.RequestRoll.ShowDC": "Show DC",
+  "AUTOROLLER5E.RequestRoll.ShowDCHint": "Include the DC in the card's title.",
+  "AUTOROLLER5E.RequestRoll.NoCharacter": "{name} has no assigned character to request a roll from."
 }

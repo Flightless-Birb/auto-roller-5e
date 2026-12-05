@@ -1,0 +1,51 @@
+/* Layout only — colors, fonts, fieldsets, inputs, and buttons all come from dnd5e's own
+   dnd5e2 theme, as in its other dialogs.
+
+   Height is capped like the settings menus: the roll options scroll, while the
+   configuration stays in view. */
+.auto-roller-5e-request-roll {
+  max-height: calc(100vh - 2 * var(--hotbar-height, 60px));
+}
+
+.auto-roller-5e-request-roll .window-content {
+  min-height: 0;
+}
+
+.auto-roller-5e-request-roll .window-content > section {
+  flex: 1;
+  min-height: 0;
+  gap: 0.5rem;
+}
+
+.auto-roller-5e-request-roll .request-configuration {
+  flex: none;
+}
+
+.auto-roller-5e-request-roll .request-groups {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Three equal columns per category. Sized to max-content, 1fr columns all take the width
+   of the longest label (e.g. "Animal Handling"), so every button is the same size; the
+   dialog's width is "auto", so it widens to fit them. min-width lets the grid fill the
+   fieldset when the configuration fields happen to be wider. */
+.auto-roller-5e-request-roll .request-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem 0.75rem;
+  width: max-content;
+  min-width: 100%;
+  padding: 0.25rem;
+}
+
+.auto-roller-5e-request-roll .request-grid button {
+  margin: 0;
+  min-height: 2rem;
+  padding-inline: 0.75rem;
+  white-space: nowrap;
+  justify-content: center;
+}

@@ -5,41 +5,65 @@
 // Mirrors TargetsField.getDescriptors()'s shape ({ name, img, actor, token, ac }, dnd5e
 // 6.0's replacement for the old getTargetDescriptors util) so patched system data looks
 // identical to what dnd5e itself would have written had the caster targeted these tokens
-// by hand. Takes the token placeable itself (not just its actor) since the schema now
-// records the actor and token UUIDs as two separate fields rather than one ambiguous uuid.
+// by hand. Takes a token (placeable or TokenDocument — area targets are resolved from the
+// region's scene, which needn't be the one on screen) rather than just its actor, since
+// the schema records the actor and token UUIDs as two separate fields.
 export function targetDescriptor(token) {
-  const actor = token?.actor;
-  if (!actor?.uuid || !token?.document?.uuid) return null;
+  const doc = token?.document ?? token;
+  const actor = doc?.actor;
+  if (!actor?.uuid || !doc?.uuid) return null;
   const ac = actor.statuses?.has("coverTotal") ? null : (actor.system?.attributes?.ac?.value ?? null);
-  return { name: actor.name, img: actor.img, actor: actor.uuid, token: token.document.uuid, ac };
+  return { name: actor.name, img: actor.img, actor: actor.uuid, token: doc.uuid, ac };
 }
 
 // RecordedTargetsElement (dnd5e 6.0's target-pill list, shared by the usage and damage
-// cards — client/applications/components/recorded-targets.mjs) locks in a "targeted" vs
-// "selected" display mode the first time it renders, and caches that choice on
-// message._targetState.mode — which survives every later re-render of the same message.
-// A message patched with targets *after* its first render (system.targets was empty or
-// wrong at that first render) sees !hasRecordedTargets at that point and locks in
-// "selected" mode — meaning it reads canvas.tokens.controlled from then on, not
-// system.targets, no matter how correctly it's patched afterward.
+// cards — client/applications/components/recorded-targets.mjs) runs its targetingMode
+// setter every time it connects, forcing "selected" whenever the message has no targets
+// and caching the result on message._targetState.mode, which every later render reuses.
+// So any render of a card while its targets are still empty — its first render, or a
+// refresh dnd5e triggers when a save is rolled against it before an area's targets are
+// filled in — locks it into "selected", which lists canvas.tokens.controlled instead of
+// system.targets ("No Targets" unless the viewer happens to have tokens selected).
 //
-// Resetting the cached mode (message._targetState.mode = "") before writing
-// system.targets was the first fix attempted here, on the theory that update()'s own
-// internal re-render would then re-evaluate correctly against the fresh data. Confirmed
-// live that this isn't reliable: logging showed the cached mode was already "selected"
-// again by the time our own .then() callback ran, despite system.targets being correctly
-// populated by then — the re-render triggered by the update races ahead of that same
-// update's data actually settling, a timing race inside Foundry's own update/render
-// pipeline that can't be out-ordered from outside it by resetting a cache beforehand.
+// The mode toggle is disabled while a card has no targets, so a "selected" cached during
+// an empty render can never be a user's choice. This resets it exactly once, at the first
+// render after targets appear — before the element connects and reads the cache, on
+// every client — and leaves any later manual toggle alone.
 //
-// What does work: once the update has actually resolved (system.targets confirmed
-// populated at that point), directly set .targetingMode on the *live, currently
-// connected* element, if one exists. Unlike the cached mode, that setter re-evaluates
-// hasRecordedTargets fresh every time it's invoked — by now it's true, so it locks
-// "targeted" correctly and rebuilds the target list itself, without waiting on (or
-// racing) another render.
+// A card rendering for the first time (no cached mode of its own) also borrows its
+// originating card's cached mode, so a damage card created with targets still inherits a
+// usage card's "selected" lock if the usage card hasn't re-rendered with its targets yet.
+// That inherited lock is pre-empted the same way.
+const renderedWithoutTargets = new Set();
+
+Hooks.on("renderChatMessageHTML", (message) => {
+  const targets = message.system?.targets;
+  const state = message._targetState;
+  if (!Array.isArray(targets) || !state) return;
+  if (!targets.length) {
+    renderedWithoutTargets.add(message.id);
+    return;
+  }
+
+  if (renderedWithoutTargets.delete(message.id)) {
+    if (state.mode === "selected") state.mode = "targeted";
+    return;
+  }
+
+  if (!state.mode) {
+    const origin = message.getOriginatingMessage?.();
+    if (origin && (origin !== message) && renderedWithoutTargets.has(origin.id)) state.mode = "targeted";
+  }
+});
+
+Hooks.on("deleteChatMessage", (message) => renderedWithoutTargets.delete(message.id));
+
+// For copies of the card already on screen when targets are patched in. Every copy is
+// updated (the chat log, a popped-out log, and the chat notification area can each hold
+// one), and the setter re-checks hasRecordedTargets itself.
 export function fixTargetDisplayMode(message) {
-  if (message?._targetState) message._targetState.mode = "";
-  const el = document.querySelector(`[data-message-id="${message.id}"] recorded-targets`);
-  if (el) el.targetingMode = "targeted";
+  if (message?._targetState) message._targetState.mode = "targeted";
+  for (const el of document.querySelectorAll(`[data-message-id="${message.id}"] recorded-targets`)) {
+    el.targetingMode = "targeted";
+  }
 }

@@ -1,7 +1,15 @@
 import { MODULE_ID } from "../constants.mjs";
-import { groupingKey, shouldHandleFeature } from "../utils.mjs";
+import { isFeatureEnabled } from "../settings.mjs";
+import { groupingKey, isActiveGM } from "../utils.mjs";
 
+const SETTING_KEY = "enableGroupTurnRingHighlight";
 const DEFAULT_RING_COLOR = "#ff9829";
+
+// Flag holding a highlighted token's original ring color, as { color } so an originally
+// unset color (null) can still be told apart from "not highlighted". Kept on the token
+// rather than in memory so a highlight can always be undone — after a reload, by a
+// different GM, or after the setting is switched off mid-group.
+const ORIGINAL_COLOR_FLAG = "originalRingColor";
 
 // Matches CONFIG.Canvas.dispositionColors' PARTY/FRIENDLY/NEUTRAL/HOSTILE/SECRET keys.
 // Hardcoded rather than read live: CONFIG.Canvas.dispositionColors is confirmed to
@@ -17,20 +25,18 @@ const DISPOSITION_RING_COLORS = {
 };
 
 // "Disposition Tint" is core.combatTrackerConfig.turnMarker.disposition — a nested
-// field of the world-scoped combat tracker config (confirmed directly from the live
-// setting, not guessed), not a standalone setting and not part of the Dynamic Ring
-// config. It belongs to the turn *marker* system specifically, which this feature
-// otherwise has nothing to do with; the flag is just borrowed as the same on/off signal
-// for whether OUR ring highlight should also use disposition colors.
+// field of the world-scoped combat tracker config, not a standalone setting and not part
+// of the Dynamic Ring config. It belongs to the turn *marker* system specifically; the
+// flag is just borrowed as the same on/off signal for whether OUR ring highlight should
+// also use disposition colors.
 //
 // Per-token turnMarker.mode can override the world default: 0 = marker disabled for
 // this token, 1 = use world defaults, 2 = this token's own turnMarker.disposition value
-// applies instead (confirmed via exported actor JSON: prototypeToken.turnMarker.mode
-// 0/1/2 on tokens literally named "Disabled"/"Default"/"Custom").
+// applies instead.
 const TURN_MARKER_MODE_CUSTOM = 2;
 
-function isDispositionTintEnabled(token) {
-  const tokenTurnMarker = token?.document?.turnMarker;
+function isDispositionTintEnabled(tokenDoc) {
+  const tokenTurnMarker = tokenDoc.turnMarker;
   if (tokenTurnMarker?.mode === TURN_MARKER_MODE_CUSTOM) {
     return !!tokenTurnMarker.disposition;
   }
@@ -44,10 +50,10 @@ function isDispositionTintEnabled(token) {
   }
 }
 
-function dispositionColorKey(token) {
+function dispositionColorKey(tokenDoc) {
   const D = CONST.TOKEN_DISPOSITIONS;
-  switch (token.document.disposition) {
-    case D.FRIENDLY: return token.actor?.hasPlayerOwner ? "PARTY" : "FRIENDLY";
+  switch (tokenDoc.disposition) {
+    case D.FRIENDLY: return tokenDoc.actor?.hasPlayerOwner ? "PARTY" : "FRIENDLY";
     case D.NEUTRAL: return "NEUTRAL";
     case D.HOSTILE: return "HOSTILE";
     case D.SECRET: return "SECRET";
@@ -55,88 +61,91 @@ function dispositionColorKey(token) {
   }
 }
 
-function ringColorFor(token) {
-  if (!isDispositionTintEnabled(token)) return DEFAULT_RING_COLOR;
-  const key = dispositionColorKey(token);
+function ringColorFor(tokenDoc) {
+  if (!isDispositionTintEnabled(tokenDoc)) return DEFAULT_RING_COLOR;
+  const key = dispositionColorKey(tokenDoc);
   return key ? DISPOSITION_RING_COLORS[key] : DEFAULT_RING_COLOR;
 }
 
-function groupMemberTokens(combat, key) {
+function hasSavedColor(tokenDoc) {
+  return foundry.utils.hasProperty(tokenDoc.flags ?? {}, `${MODULE_ID}.${ORIGINAL_COLOR_FLAG}`);
+}
+
+function highlightedTokens() {
   const tokens = [];
-  for (const c of combat.combatants) {
-    if (c.token?.object && groupingKey(c) === key) tokens.push(c.token.object);
+  for (const scene of game.scenes) {
+    for (const tokenDoc of scene.tokens) if (hasSavedColor(tokenDoc)) tokens.push(tokenDoc);
   }
   return tokens;
 }
 
-// tokenId -> original ring.colors.ring value (including null, meaning "was unset"),
-// so it can be restored exactly rather than reset to some assumed default. Paired with
-// the scene those tokens live on, since a GM could switch scenes mid-highlight.
-let originalRingColors = new Map();
-let highlightedScene = null;
-
-async function clearHighlights() {
-  if (!originalRingColors.size || !highlightedScene) {
-    originalRingColors.clear();
-    return;
-  }
-
-  const updates = [...originalRingColors].map(([id, color]) => ({ _id: id, "ring.colors.ring": color }));
-  const scene = highlightedScene;
-  originalRingColors = new Map();
-  highlightedScene = null;
-
-  await scene.updateEmbeddedDocuments("Token", updates).catch((err) => console.error(`${MODULE_ID} |`, err));
+// The ring-enabled tokens of the current combatant's group, or none when the feature is
+// off or the current combatant isn't part of a group of two or more.
+function desiredTokens(combat) {
+  if (!isFeatureEnabled(SETTING_KEY) || !combat?.started) return [];
+  const key = groupingKey(combat.combatant);
+  if (!key) return [];
+  const members = combat.combatants.filter((c) => c.token && (groupingKey(c) === key)).map((c) => c.token);
+  if (members.length <= 1) return [];
+  return members.filter((tokenDoc) => tokenDoc.ring?.enabled);
 }
 
-async function applyHighlights(tokens) {
-  // Derived from the tokens themselves rather than combat.scene, which can be null (a
-  // Combat isn't always guaranteed to be scoped to a particular scene) even when its
-  // combatants' tokens plainly are.
-  const scene = tokens[0]?.document?.parent;
-  if (!scene) return;
+async function sync(combat) {
+  const desired = new Map(desiredTokens(combat).map((t) => [t.uuid, t]));
+  const flagPath = `flags.${MODULE_ID}.${ORIGINAL_COLOR_FLAG}`;
+  const updatesByScene = new Map();
+  const queueUpdate = (tokenDoc, update) => {
+    const scene = tokenDoc.parent;
+    if (!scene) return;
+    if (!updatesByScene.has(scene)) updatesByScene.set(scene, []);
+    updatesByScene.get(scene).push({ _id: tokenDoc.id, ...update });
+  };
 
-  const updates = [];
-  for (const token of tokens) {
-    if (token.document.parent !== scene) continue; // combatants must share one scene to update in a single call
-    if (!token.document.ring?.enabled) continue; // nothing to tint without a ring
-    originalRingColors.set(token.id, token.document.ring.colors?.ring ?? null);
-    updates.push({ _id: token.id, "ring.colors.ring": ringColorFor(token) });
+  for (const tokenDoc of highlightedTokens()) {
+    if (desired.has(tokenDoc.uuid)) continue;
+    const { color = null } = tokenDoc.getFlag(MODULE_ID, ORIGINAL_COLOR_FLAG) ?? {};
+    queueUpdate(tokenDoc, { "ring.colors.ring": color, [flagPath]: _del });
   }
-  if (!updates.length) return;
 
-  highlightedScene = scene;
-  await scene.updateEmbeddedDocuments("Token", updates).catch((err) => console.error(`${MODULE_ID} |`, err));
+  for (const tokenDoc of desired.values()) {
+    if (hasSavedColor(tokenDoc)) continue;
+    const original = tokenDoc._source.ring?.colors?.ring ?? null;
+    queueUpdate(tokenDoc, { "ring.colors.ring": ringColorFor(tokenDoc), [flagPath]: { color: original } });
+  }
+
+  for (const [scene, updates] of updatesByScene) {
+    await scene.updateEmbeddedDocuments("Token", updates);
+  }
+}
+
+// Syncs run strictly one after another. Turn changes during a cascade arrive ~50ms
+// apart; overlapping syncs could otherwise read a ring an earlier sync already tinted
+// and save that tint as the "original" color.
+let syncQueue = Promise.resolve();
+
+function queueSync(combat) {
+  if (!game.user.isGM || !isActiveGM()) return;
+  syncQueue = syncQueue
+    .then(() => sync(combat))
+    .catch((err) => console.error(`${MODULE_ID} | group-turn-ring-highlight:`, err));
 }
 
 // combatTurnChange (Foundry v14) fires on every client, after the Combat document's
-// update has already been applied. This writes real, synced Token document fields (not
-// a local render property), so unlike a purely cosmetic effect it's GM-gated both for
-// multi-GM safety and because updating another user's token needs real permission.
-Hooks.on("combatTurnChange", async (combat, prior, current) => {
-  if (!shouldHandleFeature("enableGroupTurnRingHighlight")) return;
-  if (!current) return;
+// update has already been applied. This writes real, synced Token document fields, so
+// it's gated to the active GM, both for multi-GM safety and because updating another
+// user's token needs real permission. It always runs (even with the setting off) so any
+// leftover highlight gets restored.
+Hooks.on("combatTurnChange", (combat) => queueSync(combat));
 
-  const currentCombatant = combat.combatants.get(current.combatantId);
-  const key = groupingKey(currentCombatant);
-  if (!key) {
-    await clearHighlights();
-    return;
-  }
+Hooks.on("deleteCombat", (combat) => queueSync(game.combat === combat ? null : game.combat));
 
-  const members = groupMemberTokens(combat, key);
-  if (members.length <= 1) {
-    await clearHighlights();
-    return;
-  }
+// Restores highlights left behind by a reload or a GM who disconnected mid-group.
+Hooks.once("ready", () => queueSync(game.combat));
 
-  const memberIds = new Set(members.map((t) => t.id));
-  const alreadyCorrect = memberIds.size === originalRingColors.size
-    && [...memberIds].every((id) => originalRingColors.has(id));
-  if (alreadyCorrect) return;
-
-  await clearHighlights();
-  await applyHighlights(members);
-});
-
-Hooks.on("deleteCombat", () => clearHighlights());
+// A world setting's document is created the first time it's changed from its default,
+// and updated after that.
+function onSettingChange(setting) {
+  if (setting.key === `${MODULE_ID}.${SETTING_KEY}`) queueSync(game.combat);
+}
+Hooks.on("createSetting", onSettingChange);
+Hooks.on("updateSetting", onSettingChange);

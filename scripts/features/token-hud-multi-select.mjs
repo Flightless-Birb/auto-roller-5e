@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.mjs";
 import { isFeatureEnabled } from "../settings.mjs";
+import { registerWrapper } from "../utils.mjs";
 
 // --- Elevation ---
 //
@@ -38,17 +39,7 @@ async function wrapSubmitElevation(wrapped, event, form, formData) {
 }
 
 Hooks.once("init", () => {
-  if (typeof libWrapper === "undefined") {
-    console.error(`${MODULE_ID} | lib-wrapper is required for Token HUD multi-select automation but is not active.`);
-    return;
-  }
-
-  libWrapper.register(
-    MODULE_ID,
-    "foundry.applications.hud.TokenHUD.prototype._onSubmitElevation",
-    wrapSubmitElevation,
-    "WRAPPER"
-  );
+  registerWrapper("foundry.applications.hud.TokenHUD.prototype._onSubmitElevation", wrapSubmitElevation, "WRAPPER");
 });
 
 // --- Status effects ---
@@ -64,11 +55,19 @@ Hooks.once("init", () => {
 // img.effect-control[data-action="effect"][data-status-id] inside .palette.status-effects.
 // renderTokenHUD is a real hook — core Application fires "render" + each class name in
 // its chain after every render.
+//
+// Status effects live on the actor, so this goes actor by actor: several selected tokens
+// of one linked actor (or another token of the HUD token's own linked actor) would
+// otherwise toggle the same actor concurrently with the native handler and with each
+// other, which can create the effect twice.
 async function propagateStatusEffect(hud, statusId, active, overlay) {
+  const handled = new Set([hud.document?.actor]); // the native handler toggles the HUD token's own actor
   for (const token of canvas.tokens?.controlled ?? []) {
-    if (token.document === hud.document) continue; // native handler already owns the HUD's own token
+    const actor = token.actor;
+    if (!actor || handled.has(actor)) continue;
+    handled.add(actor);
     try {
-      await token.actor?.toggleStatusEffect(statusId, { active, overlay });
+      await actor.toggleStatusEffect(statusId, { active, overlay });
     } catch (err) {
       console.error(`${MODULE_ID} | token-hud-multi-select: status effect propagation failed:`, err);
     }

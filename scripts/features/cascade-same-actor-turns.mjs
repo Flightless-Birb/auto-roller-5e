@@ -21,12 +21,25 @@ function isLastInGroup(combat, combatant, key) {
 // from a previous group's cascade can never bleed into a later, unrelated one.
 let cascadeCount = 0;
 
+// Only a forward turn change continues a cascade. combatTurnChange also fires for
+// "Previous Turn", and cascading then would bounce the GM straight back out of a group
+// they were stepping back into.
+function isForward(prior, current) {
+  if (!prior) return true;
+  if (current.round !== prior.round) return current.round > prior.round;
+  return current.turn > prior.turn;
+}
+
 // combatTurnChange (Foundry v14) fires on every client, after the Combat document's
 // update has already been applied. Gating on the single active GM avoids a multi-GM
 // table each independently continuing the same cascade.
 Hooks.on("combatTurnChange", (combat, prior, current) => {
   if (!shouldHandleFeature("enableCascadeEndTurn")) return;
   if (!current) return;
+  if (!isForward(prior, current)) {
+    cascadeCount = 0;
+    return;
+  }
 
   const currentCombatant = combat.combatants.get(current.combatantId);
   const key = groupingKey(currentCombatant);

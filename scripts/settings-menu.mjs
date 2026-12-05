@@ -27,6 +27,9 @@ class AutoRollerSettingsMenu extends HandlebarsApplicationMixin(foundry.applicat
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
+    // Prefixes the checkboxes' element ids, so they can't collide with other ids in the
+    // document (or with the same menu's ids in another open window).
+    context.idPrefix = this.id;
     context.fields = this.constructor.SETTING_KEYS.filter((key) => {
       const config = game.settings.settings.get(`${MODULE_ID}.${key}`);
       // World-scope settings require GM permission to change (game.settings.set throws

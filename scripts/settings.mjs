@@ -56,6 +56,15 @@ Hooks.once("init", () => {
     default: false,
   });
 
+  game.settings.register(MODULE_ID, "skipAbilityConfigDialog", {
+    name: "AUTOROLLER5E.Settings.SkipAbilityConfigDialog.Name",
+    hint: "AUTOROLLER5E.Settings.SkipAbilityConfigDialog.Hint",
+    scope: "world",
+    config: false,
+    type: Boolean,
+    default: false,
+  });
+
   game.settings.register(MODULE_ID, "skipActivityConfigDialog", {
     name: "AUTOROLLER5E.Settings.SkipActivityConfigDialog.Name",
     hint: "AUTOROLLER5E.Settings.SkipActivityConfigDialog.Hint",
@@ -74,6 +83,15 @@ Hooks.once("init", () => {
     default: true,
   });
 
+  game.settings.register(MODULE_ID, "linkManualSaveRolls", {
+    name: "AUTOROLLER5E.Settings.LinkManualSaveRolls.Name",
+    hint: "AUTOROLLER5E.Settings.LinkManualSaveRolls.Hint",
+    scope: "world",
+    config: false,
+    type: Boolean,
+    default: true,
+  });
+
   // --- Player Combat Automation ---
   game.settings.register(MODULE_ID, "enablePlayerAutoDamageRolls", {
     name: "AUTOROLLER5E.Settings.EnablePlayerAutoDamageRolls.Name",
@@ -81,7 +99,7 @@ Hooks.once("init", () => {
     scope: "user",
     config: false,
     type: Boolean,
-    default: true,
+    default: false,
   });
 
   game.settings.register(MODULE_ID, "requireHitForPlayerAutoDamage", {
@@ -149,6 +167,44 @@ Hooks.once("init", () => {
     default: false,
   });
 
+  // --- Character Sheet Enhancement ---
+  game.settings.register(MODULE_ID, "enableSpellBrowserButton", {
+    name: "AUTOROLLER5E.Settings.EnableSpellBrowserButton.Name",
+    hint: "AUTOROLLER5E.Settings.EnableSpellBrowserButton.Hint",
+    scope: "user",
+    config: false,
+    type: Boolean,
+    default: true,
+  });
+
+  game.settings.register(MODULE_ID, "enableEquipmentBrowserButton", {
+    name: "AUTOROLLER5E.Settings.EnableEquipmentBrowserButton.Name",
+    hint: "AUTOROLLER5E.Settings.EnableEquipmentBrowserButton.Hint",
+    scope: "user",
+    config: false,
+    type: Boolean,
+    default: true,
+  });
+
+  // --- Player List ---
+  game.settings.register(MODULE_ID, "enableRequestRollOption", {
+    name: "AUTOROLLER5E.Settings.EnableRequestRollOption.Name",
+    hint: "AUTOROLLER5E.Settings.EnableRequestRollOption.Hint",
+    scope: "world",
+    config: false,
+    type: Boolean,
+    default: true,
+  });
+
+  game.settings.register(MODULE_ID, "enablePullToLevelOption", {
+    name: "AUTOROLLER5E.Settings.EnablePullToLevelOption.Name",
+    hint: "AUTOROLLER5E.Settings.EnablePullToLevelOption.Hint",
+    scope: "world",
+    config: false,
+    type: Boolean,
+    default: true,
+  });
+
   // --- Settings menus ---
   game.settings.registerMenu(MODULE_ID, "gmCombatAutomationMenu", {
     name: "AUTOROLLER5E.Menu.GmCombatAutomation.Title",
@@ -161,8 +217,10 @@ Hooks.once("init", () => {
         "enableAutoDamageRolls",
         "requireHitForGMAutoDamage",
         "enableAutoSaveRolls",
+        "linkManualSaveRolls",
         "enableAutoRollConcentration",
         "skipRollConfigDialog",
+        "skipAbilityConfigDialog",
         "skipActivityConfigDialog",
         "enableSelfRangeAutoTarget",
       ],
@@ -213,6 +271,30 @@ Hooks.once("init", () => {
         "applyElevationToSelectedTokens",
         "applyStatusEffectsToSelectedTokens",
       ],
+    }),
+    restricted: false,
+  });
+
+  game.settings.registerMenu(MODULE_ID, "playerListMenu", {
+    name: "AUTOROLLER5E.Menu.PlayerList.Title",
+    label: "AUTOROLLER5E.Menu.PlayerList.Title",
+    hint: "AUTOROLLER5E.Menu.PlayerList.Hint",
+    icon: "fa-solid fa-users-viewfinder",
+    type: createSettingsMenu({
+      title: "AUTOROLLER5E.Menu.PlayerList.Title",
+      keys: ["enableRequestRollOption", "enablePullToLevelOption"],
+    }),
+    restricted: true,
+  });
+
+  game.settings.registerMenu(MODULE_ID, "characterSheetEnhancementMenu", {
+    name: "AUTOROLLER5E.Menu.CharacterSheetEnhancement.Title",
+    label: "AUTOROLLER5E.Menu.CharacterSheetEnhancement.Title",
+    hint: "AUTOROLLER5E.Menu.CharacterSheetEnhancement.Hint",
+    icon: "fa-solid fa-id-card",
+    type: createSettingsMenu({
+      title: "AUTOROLLER5E.Menu.CharacterSheetEnhancement.Title",
+      keys: ["enableSpellBrowserButton", "enableEquipmentBrowserButton"],
     }),
     restricted: false,
   });

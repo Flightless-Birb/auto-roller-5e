@@ -1,7 +1,10 @@
-import { MODULE_ID } from "../constants.mjs";
 import { isFeatureEnabled } from "../settings.mjs";
+import { registerWrapper } from "../utils.mjs";
 
 const MOVE_THROTTLE_MS = 20;
+// dnd5e calls placeRegions immediately after preCreateMeasuredTemplate; an anchor older
+// than this means that placement never started (e.g. a later hook cancelled it).
+const PENDING_ANCHOR_TTL_MS = 1000;
 const ANCHORABLE_SHAPE_TYPES = new Set(["cone", "ray", "line"]);
 
 // Closest point on a token's axis-aligned bounding rectangle to the ray from its
@@ -48,7 +51,7 @@ Hooks.on("dnd5e.preCreateMeasuredTemplate", (activity, config) => {
   const token = activity.actor?.token?.object ?? activity.actor?.getActiveTokens()[0];
   if (!token) return;
 
-  pendingAnchor = { sourceTokenUuid: token.document.uuid };
+  pendingAnchor = { sourceTokenUuid: token.document.uuid, createdAt: Date.now() };
 });
 
 let lastMoveTime = 0;
@@ -71,7 +74,7 @@ let lastMoveTime = 0;
 function anchoredPlaceRegions(wrapped, data, options = {}) {
   const anchor = pendingAnchor;
   pendingAnchor = null;
-  if (!anchor) return wrapped(data, options);
+  if (!anchor || (Date.now() - anchor.createdAt > PENDING_ANCHOR_TTL_MS)) return wrapped(data, options);
 
   const token = fromUuidSync(anchor.sourceTokenUuid)?.object;
   if (!token) return wrapped(data, options);
@@ -103,15 +106,5 @@ function anchoredPlaceRegions(wrapped, data, options = {}) {
 }
 
 Hooks.once("init", () => {
-  if (typeof libWrapper === "undefined") {
-    console.error(`${MODULE_ID} | lib-wrapper is required for self-range template anchoring but is not active.`);
-    return;
-  }
-
-  libWrapper.register(
-    MODULE_ID,
-    "foundry.canvas.layers.RegionLayer.prototype.placeRegions",
-    anchoredPlaceRegions,
-    "MIXED"
-  );
+  registerWrapper("foundry.canvas.layers.RegionLayer.prototype.placeRegions", anchoredPlaceRegions, "MIXED");
 });

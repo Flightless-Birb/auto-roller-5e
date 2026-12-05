@@ -1,4 +1,5 @@
 import { MODULE_ID } from "./constants.mjs";
+import { findLastMessage } from "./utils.mjs";
 
 const DAMAGING_ACTIVITY_TYPES = new Set(["attack", "damage", "save"]);
 
@@ -12,15 +13,16 @@ export function activityHasDamage(activity) {
 // data models (RollMessageData): message.system.activity.{id,uuid} replaces
 // flags.dnd5e.activity, and the message's own document type ("damage"/"save"/"attack"/
 // "usage"/etc., selecting which data model applies) replaces flags.dnd5e.roll.type.
+//
+// Matched by uuid, not id: activity ids aren't unique across items — every item migrated
+// or auto-created by dnd5e gets the same first-activity id (Activity.INITIAL_ID,
+// "dnd5eactivity000").
 export function findActivityMessage(activity, predicate = () => true) {
-  const msgs = game.messages.contents;
-  for (let i = msgs.length - 1; i >= 0; i--) {
-    const m = msgs[i];
-    if (m.system?.activity?.id === activity.id && predicate(m)) return m;
-  }
-  return undefined;
+  return findLastMessage((m) => m.system?.activity?.uuid === activity.uuid && predicate(m));
 }
 
+// Returns the damage rolls, or null if nothing was rolled (dialog cancelled, a hook
+// prevented the roll, or it threw).
 export async function rollDamageAndLink(
   activity,
   { isCritical = false, attackMode, ammunition, originatingMessageId, dialogConfig = {} } = {}
@@ -40,66 +42,37 @@ export async function rollDamageAndLink(
   // creation.
   const messageConfig = originatingMessageId ? { data: { "system.origin": originatingMessageId } } : {};
 
-  if (activity.type === "save") {
-    const saveProto = Object.getPrototypeOf(activity);
-    const parentGetDamageConfig = Object.getPrototypeOf(saveProto)?.getDamageConfig;
-    // Patch falls back to parent class when targets haven't saved yet (avoids "false.allow" TypeError).
-    activity.getDamageConfig = function (config = {}) {
-      try {
-        return saveProto.getDamageConfig.call(this, config);
-      } catch (e) {
-        if (!(e instanceof TypeError)) throw e;
-        return parentGetDamageConfig ? parentGetDamageConfig.call(this, config) : config;
-      }
-    };
-  }
-
   try {
-    await activity.rollDamage(rollConfig, dialogConfig, messageConfig);
+    return (await activity.rollDamage(rollConfig, dialogConfig, messageConfig)) ?? null;
   } catch (err) {
     console.error(`${MODULE_ID} | rollDamage failed:`, err);
     return null;
-  } finally {
-    delete activity.getDamageConfig;
   }
-
-  return findActivityMessage(activity, (m) => m.type === "damage") ?? null;
 }
 
 const DAMAGE_MESSAGE_WAIT_TIMEOUT_MS = 120_000;
-
-function findMessageByOriginatingMessage(usageMessageId) {
-  const msgs = game.messages.contents;
-  for (let i = msgs.length - 1; i >= 0; i--) {
-    if (msgs[i].system?.origin?.id === usageMessageId) return msgs[i];
-  }
-  return undefined;
-}
 
 // Lets auto-save-rolls.mjs hold off rolling saves until the activity's damage has
 // actually been posted to chat, so the damage card consistently appears before any save
 // results in the log (clearer to read).
 //
 // Scoped by usageMessageId (the specific "activity used" message this cast produced),
-// not by activity — activity.id is the activity *document's* id, which stays the same
-// across every past use of that spell/attack. Matching on that alone means a repeat cast
-// (e.g. a recharge attack, or the same spell twice in one fight) can match a stale
-// damage message from an earlier use, silently defeating the wait. rollDamageAndLink (and
-// dnd5e's own native roll-button handling, BasicRoll.buildPost) always stamps the fresh
-// damage message with system.origin = the usage message that produced it, which is
-// unique per cast, so that's what this keys off instead.
+// not by activity — the activity stays the same across every past use of that
+// spell/attack, so a repeat cast could otherwise match a stale damage message from an
+// earlier use. rollDamageAndLink (and dnd5e's own native roll-button handling,
+// BasicRoll.buildPost) always stamps the fresh damage message with system.origin = the
+// usage message that produced it, which is unique per cast, so that's what this keys off.
+// dnd5e's message registry indexes messages by exactly that link.
 //
 // Event-driven (createChatMessage + updateChatMessage as a defensive fallback, in case
-// some other path ever sets it via a follow-up update instead of at creation — see
-// rollDamageAndLink), not polled: a player's own damage roll doesn't skip its roll dialog
-// (enablePlayerAutoDamageRolls preserves that on purpose), and a manual "Roll Damage"
-// click could come from anyone at any point, so the actual delay has no fixed timing to
-// guess. The timeout below exists only as a safety net against a roll that never happens
-// at all (dialog cancelled, player disconnects), not as the expected way this resolves.
+// some other path ever sets it via a follow-up update instead of at creation), not
+// polled. The timeout is a safety net against a roll that never happens at all (dialog
+// cancelled, roll failed, player disconnects); callers waiting on a roll that should be
+// near-instant pass a much shorter one.
 export async function waitForDamageMessage(usageMessageId, timeoutMs = DAMAGE_MESSAGE_WAIT_TIMEOUT_MS) {
   if (!usageMessageId) return undefined;
 
-  const existing = findMessageByOriginatingMessage(usageMessageId);
+  const existing = dnd5e.registry.messages.get(usageMessageId, "damage").at(-1);
   if (existing) return existing;
 
   return new Promise((resolve) => {
@@ -113,10 +86,13 @@ export async function waitForDamageMessage(usageMessageId, timeoutMs = DAMAGE_ME
       resolve(value);
     };
     const onEvent = (message) => {
-      if (message.system?.origin?.id === usageMessageId) finish(message);
+      if (message.type === "damage" && message.system?.origin?.id === usageMessageId) finish(message);
     };
     Hooks.on("createChatMessage", onEvent);
     Hooks.on("updateChatMessage", onEvent);
-    const timer = setTimeout(() => finish(undefined), timeoutMs);
+    const timer = setTimeout(() => {
+      console.warn(`${MODULE_ID} | No damage message for usage ${usageMessageId} after ${timeoutMs}ms; continuing.`);
+      finish(undefined);
+    }, timeoutMs);
   });
 }

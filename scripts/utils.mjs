@@ -33,3 +33,31 @@ export function shouldHandleFeature(key) {
 export function groupingKey(combatant) {
   return combatant?.getGroupingKey?.() ?? null;
 }
+
+// Most recent chat message matching `predicate`, scanning newest-first.
+export function findLastMessage(predicate) {
+  const msgs = game.messages.contents;
+  for (let i = msgs.length - 1; i >= 0; i--) {
+    if (predicate(msgs[i])) return msgs[i];
+  }
+  return undefined;
+}
+
+// Whether a usage card already has a save attached for this token. dnd5e's message
+// registry (ChatMessage5e#getAssociatedRolls) tracks every message by its system.origin,
+// and is updated in prepareData, so it's already current inside createChatMessage hooks.
+export function usageHasSaveFrom(usage, tokenUuid) {
+  if (!usage || !tokenUuid) return false;
+  return usage.getAssociatedRolls("save").some((m) => m.getAssociatedToken()?.uuid === tokenUuid);
+}
+
+// lib-wrapper is a hard dependency in module.json, so Foundry won't enable this module
+// without it — this only guards against it failing to initialize, and reports that the
+// same way for every wrapper instead of some failing silently.
+export function registerWrapper(target, fn, type) {
+  if (typeof libWrapper === "undefined") {
+    console.error(`${MODULE_ID} | lib-wrapper is not active; could not wrap ${target}.`);
+    return;
+  }
+  libWrapper.register(MODULE_ID, target, fn, type);
+}

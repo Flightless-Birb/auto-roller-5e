@@ -1,8 +1,32 @@
+/* Foundry already caps a window's height at the viewport (minus the hotbar), but its
+   .window-content clips overflow. min-height: 0 lets each flex level shrink below its
+   content's height, so the checkbox list scrolls and the Save button stays in view. */
+.auto-roller-5e-settings-menu {
+  max-height: calc(100vh - 2 * var(--hotbar-height, 60px));
+}
+
+.auto-roller-5e-settings-menu .window-content {
+  min-height: 0;
+}
+
+.auto-roller-5e-settings-menu .settings-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.auto-roller-5e-settings-menu .settings-list {
+  flex: 1;
+  min-height: 0;
+}
+
 .auto-roller-5e-settings-menu .form-group label {
   white-space: nowrap;
 }
 
 .auto-roller-5e-settings-menu button.save-changes {
+  flex: none;
   width: 100%;
   margin-top: 1rem;
 }

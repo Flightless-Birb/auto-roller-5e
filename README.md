@@ -100,19 +100,19 @@ The combat tracker already visually groups combatants that share an unlinked tok
 
 This extends dnd5e's own grouping concept rather than inventing a separate one — it reuses the exact same "same source actor" definition the tracker's own visual grouping already uses. Since group membership always shares one initiative slot, a group can never span a round boundary, and the skip is bounded by the group's own size, so a combat made up entirely of one group still reaches its last member and stops rather than cascading forever. Only moving forward cascades: stepping back with Previous Turn lands on that combatant normally.
 
-### Ring-Highlight Grouped Combatants' Turn (optional)
+### Turn Marker on Grouped Combatants (on by default)
 
-While it's a grouped combatant's turn, tints every token ring in that group — not just whichever single member technically holds the turn — using Foundry's own Dynamic Token Ring system, restoring each token's original ring color once a different group (or an ungrouped combatant) takes over. Tokens without a ring enabled are left alone, since there's nothing to tint. The original color is stored on the token itself, so a highlight is still undone correctly after a reload, a change of GM, or switching the setting off mid-group.
+While it's a grouped combatant's turn, shows core Foundry's combat turn marker on every token in that group — the same grouping the combat tracker uses — instead of only the one whose turn it technically is. It respects the turn marker settings (disabled globally or per token means no marker), and it's purely a display change on each client: nothing is written to the tokens, so there's nothing to clean up.
 
-The default tint is orange, matching the standard combat ring color. If core Foundry's turn marker "Disposition Tint" option is turned on (`core.combatTrackerConfig.turnMarker.disposition`, including per-token overrides where a token's own turn marker mode is set to "Custom"), it uses disposition colors instead (green for player characters, light blue for other friendly tokens, yellow for neutral, red for hostile, purple for secret) so the highlight looks consistent with how your table already colors turn indicators.
+### Keep Grouped Initiative in Sync (on by default)
 
-Unlike the cosmetic tint approach this replaced, this writes a real, synced change to each token's ring color, so — like the turn-cascade feature above — it's a world setting gated to the GM, both for multi-GM safety and because updating another player's token needs real permission.
+When one combatant in an initiative group has its initiative changed — edited in the tracker, or re-rolled — every other member of that group is given the same value, so the group stays together. First rolls are left alone (dnd5e's own group initiative roll already handles those); only changes to an existing value are synced.
 
 ### Auto-Roll NPC Initiative (optional)
 
 Rolls initiative automatically for GM-controlled NPCs and monsters the moment they're added to combat, instead of requiring a manual roll (or a click on the tracker's "Roll NPCs" button) for every group added. Player characters are never affected — they always roll their own initiative as normal.
 
-Like the GM's own auto-rolled damage, this skips the roll straight past any configuration dialog — consistent with every other GM-side auto-roll in this module. Combatants added together are rolled together in one call to the encounter they were added to, so dnd5e's group initiative setting applies: a group of identical monsters shares one initiative and stays grouped in the tracker (which the cascade and ring-highlight features rely on). A combatant that already has an initiative value by the time this fires (e.g. dnd5e's own initiative-group assignment for a combatant joining an existing group) is left alone rather than re-rolled.
+Like the GM's own auto-rolled damage, this skips the roll straight past any configuration dialog — consistent with every other GM-side auto-roll in this module. Combatants added together are rolled together in one call to the encounter they were added to, so dnd5e's group initiative setting applies: a group of identical monsters shares one initiative and stays grouped in the tracker (which the turn cascade and group turn markers rely on). A combatant that already has an initiative value by the time this fires (e.g. dnd5e's own initiative-group assignment for a combatant joining an existing group) is left alone rather than re-rolled.
 
 ### Token HUD Automation
 
@@ -127,6 +127,17 @@ Neither feature changes what happens with only one token selected, and both work
 
 - **Spell Browser Button** — adds a "Browse Spells" button to the bottom of the character sheet's Spells tab. It opens dnd5e's compendium browser on the Spells tab, pre-filtered to the spell lists for each of the character's classes and subclasses (matched by identifier, then by name), and to spell levels 0 through the character's highest available spell slot (any slot type, including pact slots). The filters are only a starting point, not locked — they can be changed in the browser as normal.
 - **Equipment Browser Button** — adds a "Browse Equipment" button to the bottom of the character sheet's Inventory tab. It opens the compendium browser on the Items tab, filtered to the source "Player's Handbook (2024)" when the official 2024 Player's Handbook module is active. Without it, the button filters to the system's own SRD items instead (SRD 5.2 or SRD 5.1, following the world's rules version), with magical items excluded — so the Player's Handbook is never required. As with spells, the filters can be changed in the browser.
+
+### Create Effect from Chat Cards (GM)
+
+Inspired by the pf2e module [Extempore Effects](https://github.com/shemetz/pf2e-extempore-effects). Right-click any chat card tied to an item (usage, attack, damage, or save card) and choose **Create Effect** to turn it into an effect on your selected tokens — handy for homebrew or imported features that don't come with effects of their own (official content usually does, and dnd5e's Effects tray on the card still applies those).
+
+The effect takes the item's name, image, and description. Its conditions and duration are worked out for you, then shown in a review dialog to adjust before applying (Shift-click **Create Effect** to skip the dialog):
+
+- **Conditions** — dnd5e's conditions mentioned in the description as something the target gets ("has the Frightened condition", "is knocked Prone"). Wording that means the opposite is skipped ("can't be Charmed", "immune to the Poisoned condition", "ending the Grappled condition"). Conditions that include others, like Paralyzed and Incapacitated, are carried along.
+- **Duration** — the activity's or spell's own duration if it has one; otherwise wording like "until the start of your next turn" or "until the end of its next turn" (dnd5e's start/end-of-turn expiry for the source or the target), or "for 1 minute".
+
+It's best-effort by design — it reads wording, not rules — so other text (e.g. "can't take reactions") stays in the description rather than becoming automation, and repeat saves are left to you.
 
 ### Player List Options (GM)
 
@@ -147,6 +158,7 @@ Rather than a single flat settings list, the module's entry in Foundry's Configu
 - **Link Manually Rolled Saves to Activity Cards** (world setting, default **on**)
 - **Auto-Roll Concentration Checks** (world setting, default **on**)
 - **Auto-Target Self for Self-Range Activities** (world setting, default **on**)
+- **Create Effect from Chat Cards** (world setting, default **on**)
 - **Skip Roll Configuration Prompts** (world setting, default **off** — it removes the chance to apply situational advantage/disadvantage per roll, so it's opt-in)
 - **Skip Ability/Skill/Save Configuration Prompts** (world setting, default **off** — same reasoning as the setting above)
 - **Skip Activity Configuration Prompts** (world setting, default **off** — it removes the chance to choose things like upcasting a spell or opting out of resource consumption, so it's opt-in)
@@ -159,8 +171,9 @@ Rather than a single flat settings list, the module's entry in Foundry's Configu
 
 ### Combat Tracker Automation
 
+- **Turn Marker on Grouped Combatants** (world setting, default **on**)
+- **Keep Grouped Initiative in Sync** (world setting, default **on**)
 - **Cascade Turns for Grouped Combatants** (world setting, default **off** — a newer, more structural change to the combat flow than the module's other automations, worth trying out before leaving on)
-- **Ring-Highlight Grouped Combatants' Turn** (world setting, default **off** — writes a real, synced change to token ring colors, so it's opt-in like the setting above)
 - **Auto-Roll NPC Initiative** (world setting, default **off** — rolls initiative for GM-controlled combatants the moment they're added to combat, with no dialog)
 
 ### Token HUD Automation

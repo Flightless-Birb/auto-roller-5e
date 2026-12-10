@@ -92,6 +92,15 @@ Hooks.once("init", () => {
     default: true,
   });
 
+  game.settings.register(MODULE_ID, "enableCreateEffect", {
+    name: "AUTOROLLER5E.Settings.EnableCreateEffect.Name",
+    hint: "AUTOROLLER5E.Settings.EnableCreateEffect.Hint",
+    scope: "world",
+    config: false,
+    type: Boolean,
+    default: true,
+  });
+
   // --- Player Combat Automation ---
   game.settings.register(MODULE_ID, "enablePlayerAutoDamageRolls", {
     name: "AUTOROLLER5E.Settings.EnablePlayerAutoDamageRolls.Name",
@@ -130,13 +139,22 @@ Hooks.once("init", () => {
     default: false,
   });
 
-  game.settings.register(MODULE_ID, "enableGroupTurnRingHighlight", {
-    name: "AUTOROLLER5E.Settings.EnableGroupTurnRingHighlight.Name",
-    hint: "AUTOROLLER5E.Settings.EnableGroupTurnRingHighlight.Hint",
+  game.settings.register(MODULE_ID, "enableGroupTurnMarkers", {
+    name: "AUTOROLLER5E.Settings.EnableGroupTurnMarkers.Name",
+    hint: "AUTOROLLER5E.Settings.EnableGroupTurnMarkers.Hint",
     scope: "world",
     config: false,
     type: Boolean,
-    default: false,
+    default: true,
+  });
+
+  game.settings.register(MODULE_ID, "syncGroupInitiative", {
+    name: "AUTOROLLER5E.Settings.SyncGroupInitiative.Name",
+    hint: "AUTOROLLER5E.Settings.SyncGroupInitiative.Hint",
+    scope: "world",
+    config: false,
+    type: Boolean,
+    default: true,
   });
 
   game.settings.register(MODULE_ID, "enableAutoNpcInitiative", {
@@ -223,6 +241,7 @@ Hooks.once("init", () => {
         "skipAbilityConfigDialog",
         "skipActivityConfigDialog",
         "enableSelfRangeAutoTarget",
+        "enableCreateEffect",
       ],
     }),
     restricted: true,
@@ -253,7 +272,8 @@ Hooks.once("init", () => {
       title: "AUTOROLLER5E.Menu.CombatTrackerAutomation.Title",
       keys: [
         "enableCascadeEndTurn",
-        "enableGroupTurnRingHighlight",
+        "enableGroupTurnMarkers",
+        "syncGroupInitiative",
         "enableAutoNpcInitiative",
       ],
     }),

@@ -26,6 +26,9 @@
   "AUTOROLLER5E.Settings.EnableSelfRangeAutoTarget.Name": "Auto-Target Self for Self-Range Activities",
   "AUTOROLLER5E.Settings.EnableSelfRangeAutoTarget.Hint": "For activities with a range of self and no area template, forces the chat card's recorded target to just the token that used it, so a forgotten manual target never blocks applying its effects.",
 
+  "AUTOROLLER5E.Settings.EnableCreateEffect.Name": "Create Effect from Chat Cards",
+  "AUTOROLLER5E.Settings.EnableCreateEffect.Hint": "Adds \"Create Effect\" to the right-click menu of chat cards tied to an item. It builds an effect from the item's name, image, and description, detects conditions and duration from its wording for you to review, and applies it to your selected tokens. Shift-click to skip the review.",
+
   "AUTOROLLER5E.Settings.EnablePlayerAutoDamageRolls.Name": "Auto-Roll My Damage",
   "AUTOROLLER5E.Settings.EnablePlayerAutoDamageRolls.Hint": "Automatically rolls your own damage after a hit, instead of clicking the Damage button. The roll dialog still appears.",
 
@@ -38,8 +41,11 @@
   "AUTOROLLER5E.Settings.EnableCascadeEndTurn.Name": "Cascade Turns for Grouped Combatants",
   "AUTOROLLER5E.Settings.EnableCascadeEndTurn.Hint": "Skips straight through every combatant dnd5e groups together in the tracker, except the last, which gets a normal turn.",
 
-  "AUTOROLLER5E.Settings.EnableGroupTurnRingHighlight.Name": "Ring-Highlight Grouped Combatants' Turn",
-  "AUTOROLLER5E.Settings.EnableGroupTurnRingHighlight.Hint": "While it's a grouped combatant's turn, tints every token ring in that group, not just the one whose turn it technically is.",
+  "AUTOROLLER5E.Settings.EnableGroupTurnMarkers.Name": "Turn Marker on Grouped Combatants",
+  "AUTOROLLER5E.Settings.EnableGroupTurnMarkers.Hint": "While it's a grouped combatant's turn, shows the combat turn marker on every token in that group, not just the one whose turn it technically is. Display only — nothing is saved to the tokens.",
+
+  "AUTOROLLER5E.Settings.SyncGroupInitiative.Name": "Keep Grouped Initiative in Sync",
+  "AUTOROLLER5E.Settings.SyncGroupInitiative.Hint": "When the initiative of one combatant in an initiative group is changed, gives the rest of the group the same value so they stay together.",
 
   "AUTOROLLER5E.Settings.EnableAutoNpcInitiative.Name": "Auto-Roll NPC Initiative",
   "AUTOROLLER5E.Settings.EnableAutoNpcInitiative.Hint": "Automatically rolls initiative for GM-controlled NPCs and monsters the moment they're added to combat, skipping the initiative dialog.",
@@ -86,6 +92,27 @@
   "AUTOROLLER5E.PlayerList.RequestRoll": "Request Roll",
   "AUTOROLLER5E.PlayerList.PullToLevel": "Pull to Level",
   "AUTOROLLER5E.PlayerList.NoLevel": "There's no scene or level being viewed to pull the player to.",
+
+  "AUTOROLLER5E.CreateEffect.MenuLabel": "Create Effect",
+  "AUTOROLLER5E.CreateEffect.Title": "Create Effect",
+  "AUTOROLLER5E.CreateEffect.Apply": "Apply Effect",
+  "AUTOROLLER5E.CreateEffect.DefaultName": "Effect",
+  "AUTOROLLER5E.CreateEffect.Section.Effect": "Effect",
+  "AUTOROLLER5E.CreateEffect.Section.Conditions": "Conditions",
+  "AUTOROLLER5E.CreateEffect.Section.Duration": "Duration",
+  "AUTOROLLER5E.CreateEffect.Section.Recipients": "Apply To",
+  "AUTOROLLER5E.CreateEffect.Name": "Name",
+  "AUTOROLLER5E.CreateEffect.Image": "Image",
+  "AUTOROLLER5E.CreateEffect.Conditions": "Conditions",
+  "AUTOROLLER5E.CreateEffect.ConditionsHint": "Detected from the item's description — check before applying.",
+  "AUTOROLLER5E.CreateEffect.DurationValue": "Duration",
+  "AUTOROLLER5E.CreateEffect.DurationUnits": "Units",
+  "AUTOROLLER5E.CreateEffect.Expiry": "Expires",
+  "AUTOROLLER5E.CreateEffect.ExpiryHint": "When the effect ends, e.g. at the start or end of the source's or target's next turn.",
+  "AUTOROLLER5E.CreateEffect.Recipients": "Selected Tokens",
+  "AUTOROLLER5E.CreateEffect.NoTokens": "Select the tokens to apply the effect to first.",
+  "AUTOROLLER5E.CreateEffect.NoRecipients": "No tokens are ticked to apply the effect to.",
+  "AUTOROLLER5E.CreateEffect.Applied": "Applied {name} to {count} creature(s).",
 
   "AUTOROLLER5E.RequestRoll.Title": "Request Roll",
   "AUTOROLLER5E.RequestRoll.DC": "DC",

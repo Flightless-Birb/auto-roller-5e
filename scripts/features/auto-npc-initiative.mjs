@@ -10,7 +10,7 @@ const BATCH_DELAY_MS = 100;
 // initiative grouping key *within a call* (or copies a value already rolled), so separate
 // concurrent calls would give each goblin its own initiative — and dnd5e groups
 // combatants in the tracker by floor(initiative), so they'd never form the group that
-// the turn-cascade and ring-highlight features key off.
+// the turn-cascade and group turn marker features key off.
 //
 // Combat#rollInitiative rolls directly with no dialog, the same "GM auto-roll skips its
 // dialog" precedent used elsewhere in this module. It's called on the combatant's own

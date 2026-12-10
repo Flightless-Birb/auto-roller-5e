@@ -1,0 +1,67 @@
+import { isFeatureEnabled } from "../settings.mjs";
+import { groupingKey, registerWrapper } from "../utils.mjs";
+
+const SETTING_KEY = "enableGroupTurnMarkers";
+
+// Shows core's combat turn marker on every token in the current combatant's initiative
+// group, not just the one whose turn it technically is.
+//
+// Core draws the marker in Token#_refreshTurnMarker, which only activates it when the
+// token is the current combatant's (game.combat.combatant.tokenId === token.id), and
+// Combat#_updateTurnMarkers only asks the current token (and any token still showing a
+// marker) to refresh. Both are protected methods, and the tokens layer already tracks and
+// animates markers as a set, so several can be active at once. This is purely a display
+// change on each client: nothing is written to any document.
+
+// Whether this token's combatant is in the same dnd5e grouping (Combatant5e#getGroupingKey)
+// as the combatant whose turn it is, other than that combatant itself.
+function isGroupTurn(token) {
+  const current = game.combat?.combatant;
+  const key = groupingKey(current);
+  if (!key) return false;
+  const combatant = token.document.combatant;
+  return !!combatant && (combatant !== current) && (groupingKey(combatant) === key);
+}
+
+// Mirrors core's activation branch for group members; everything else (the current
+// combatant's own marker, removal, disabled markers) is left to core.
+function refreshTurnMarker(wrapped, ...args) {
+  if (!isFeatureEnabled(SETTING_KEY) || !isGroupTurn(this)) return wrapped(...args);
+
+  const { turnMarker } = this.document;
+  const markersEnabled = CONFIG.Combat.settings.turnMarker.enabled
+    && (turnMarker.mode !== CONST.TOKEN_TURN_MARKER_MODES.DISABLED);
+  if (!markersEnabled) return wrapped(...args);
+
+  if (!this.turnMarker) {
+    this.turnMarker = this.addChildAt(new foundry.canvas.placeables.tokens.TokenTurnMarker(this), 0);
+  }
+  canvas.tokens.turnMarkers.add(this);
+  this.turnMarker.draw();
+}
+
+// After core refreshes the current token (and clears stale markers), also refresh every
+// other member of the current group so their markers appear.
+function updateTurnMarkers(wrapped, ...args) {
+  const result = wrapped(...args);
+  if (!canvas.ready || !this.isView || !isFeatureEnabled(SETTING_KEY)) return result;
+  const key = groupingKey(this.combatant);
+  if (!key) return result;
+  for (const combatant of this.combatants) {
+    if (groupingKey(combatant) === key) combatant.token?._object?.renderFlags.set({ refreshTurnMarker: true });
+  }
+  return result;
+}
+
+Hooks.once("init", () => {
+  registerWrapper("foundry.canvas.placeables.Token.prototype._refreshTurnMarker", refreshTurnMarker, "MIXED");
+  registerWrapper("foundry.documents.Combat.prototype._updateTurnMarkers", updateTurnMarkers, "WRAPPER");
+});
+
+// Turning the setting on or off redraws every marker straight away.
+function onSettingChange(setting) {
+  if ((setting.key !== `auto-roller-5e.${SETTING_KEY}`) || !canvas.ready) return;
+  for (const token of canvas.tokens.placeables) token.renderFlags.set({ refreshTurnMarker: true });
+}
+Hooks.on("createSetting", onSettingChange);
+Hooks.on("updateSetting", onSettingChange);

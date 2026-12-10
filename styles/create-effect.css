@@ -1,0 +1,35 @@
+/* Layout only — the look comes from dnd5e's own dnd5e2 theme. Height is capped like the
+   module's other dialogs, with the fields scrolling and the Apply button staying in view. */
+.auto-roller-5e-create-effect {
+  max-height: calc(100vh - 2 * var(--hotbar-height, 60px));
+}
+
+.auto-roller-5e-create-effect .window-content {
+  min-height: 0;
+}
+
+.auto-roller-5e-create-effect .window-content > section {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  gap: 0.5rem;
+}
+
+.auto-roller-5e-create-effect .window-content > section > fieldset,
+.auto-roller-5e-create-effect .form-footer {
+  flex: none;
+}
+
+/* Condition and recipient checkboxes in three columns. */
+.auto-roller-5e-create-effect multi-checkbox {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.25rem 0.75rem;
+}
+
+.auto-roller-5e-create-effect multi-checkbox label {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}

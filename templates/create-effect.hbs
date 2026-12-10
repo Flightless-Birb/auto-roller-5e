@@ -1,0 +1,10 @@
+<section class="flexcol">
+    {{#each sections}}
+    <fieldset>
+        <legend>{{ localize legend }}</legend>
+        {{#each fields}}
+            {{ formField field name=name value=value options=options type=type blank=blank stacked=stacked }}
+        {{/each}}
+    </fieldset>
+    {{/each}}
+</section>

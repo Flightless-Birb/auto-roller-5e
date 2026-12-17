@@ -39,10 +39,10 @@
   "AUTOROLLER5E.Settings.AnchorSelfRangeTemplates.Hint": "Anchors self-range cone and ray templates to your token instead of placing them freely.",
 
   "AUTOROLLER5E.Settings.EnableCascadeEndTurn.Name": "Cascade Turns for Grouped Combatants",
-  "AUTOROLLER5E.Settings.EnableCascadeEndTurn.Hint": "Skips straight through every combatant dnd5e groups together in the tracker, except the last, which gets a normal turn.",
+  "AUTOROLLER5E.Settings.EnableCascadeEndTurn.Hint": "Skips straight through every combatant dnd5e groups together in the tracker, except the last one that isn't defeated, which gets a normal turn. Previous Turn likewise goes back past the whole group; hold Shift while clicking it to step back one combatant at a time.",
 
   "AUTOROLLER5E.Settings.EnableGroupTurnMarkers.Name": "Turn Marker on Grouped Combatants",
-  "AUTOROLLER5E.Settings.EnableGroupTurnMarkers.Hint": "While it's a grouped combatant's turn, shows the combat turn marker on every token in that group, not just the one whose turn it technically is. Display only — nothing is saved to the tokens.",
+  "AUTOROLLER5E.Settings.EnableGroupTurnMarkers.Hint": "While it's a grouped combatant's turn, shows the combat turn marker on every token in that group that isn't defeated, not just the one whose turn it technically is. Display only — nothing is saved to the tokens.",
 
   "AUTOROLLER5E.Settings.SyncGroupInitiative.Name": "Keep Grouped Initiative in Sync",
   "AUTOROLLER5E.Settings.SyncGroupInitiative.Hint": "When the initiative of one combatant in an initiative group is changed, gives the rest of the group the same value so they stay together.",

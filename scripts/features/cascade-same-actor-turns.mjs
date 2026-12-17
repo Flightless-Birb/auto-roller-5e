@@ -1,18 +1,21 @@
 import { MODULE_ID } from "../constants.mjs";
-import { groupingKey, shouldHandleFeature } from "../utils.mjs";
+import { isFeatureEnabled } from "../settings.mjs";
+import { groupingKey, registerWrapper, shouldHandleFeature } from "../utils.mjs";
 
 const ROLL_DELAY_MS = 50;
 
-// True when `combatant` is the last member of its group in turn order — the point
-// where the cascade stops and hands control back for a normal turn. Recharge rolls,
-// legendary actions, and start-of-turn effects all need a real pause to be seen and
-// used, not just to fire and vanish in a rapid, 50ms-apart chain, so only the group's
-// final member gets one; every earlier member is skipped straight through.
+// True when `combatant` is the last member of its group in turn order that isn't
+// defeated — the point where the cascade stops and hands control back for a normal turn.
+// Recharge rolls, legendary actions, and start-of-turn effects all need a real pause to be
+// seen and used, not just to fire and vanish in a rapid, 50ms-apart chain, so only that
+// member gets one; every other member (including defeated ones after it) is skipped
+// straight through. Counting only living members means a dead last member can't take the
+// group's turn and leave it with none.
 function isLastInGroup(combat, combatant, key) {
   const turns = combat.turns;
   let lastIndex = -1;
   for (let i = 0; i < turns.length; i++) {
-    if (groupingKey(turns[i]) === key) lastIndex = i;
+    if ((groupingKey(turns[i]) === key) && !turns[i].isDefeated) lastIndex = i;
   }
   return turns.indexOf(combatant) === lastIndex;
 }
@@ -71,4 +74,40 @@ Hooks.on("combatTurnChange", (combat, prior, current) => {
   setTimeout(() => {
     combat.nextTurn().catch((err) => console.error(`${MODULE_ID} |`, err));
   }, ROLL_DELAY_MS);
+});
+
+// --- Going back -----------------------------------------------------------------------------
+
+// Previous Turn mirrors the cascade: from any member of a group, it goes back past the
+// whole group to the combatant before it, rather than stepping onto members the cascade
+// skipped on the way forward. Holding Shift while clicking Previous Turn steps back one
+// combatant at a time instead, e.g. to revisit a skipped member.
+//
+// Core's Combat#previousTurn always steps back exactly one turn; this replaces only the
+// target turn, with the same update, options, and combatTurn hook core uses. Grouped
+// combatants sit together in the turn order (they share an initiative), so the group is
+// the run of adjacent combatants with the same grouping key.
+async function previousTurn(wrapped, ...args) {
+  if (!isFeatureEnabled("enableCascadeEndTurn") || game.keyboard?.isModifierActive("SHIFT")) return wrapped(...args);
+  if ((this.round === 0) || !this.turns.length || !Number.isInteger(this.turn)) return wrapped(...args);
+
+  const key = groupingKey(this.combatant);
+  if (!key) return wrapped(...args);
+
+  let first = this.turn;
+  while ((first > 0) && (groupingKey(this.turns[first - 1]) === key)) first--;
+  if (first === this.turn) return wrapped(...args);
+  if (first === 0) return this.previousRound();
+
+  const target = first - 1;
+  const advanceTime = this.getTimeDelta(this.round, this.turn, this.round, target);
+  const updateData = { round: this.round, turn: target };
+  const updateOptions = { direction: -1, worldTime: { delta: advanceTime } };
+  Hooks.callAll("combatTurn", this, updateData, updateOptions);
+  await this.update(updateData, updateOptions);
+  return this;
+}
+
+Hooks.once("init", () => {
+  registerWrapper("foundry.documents.Combat.prototype.previousTurn", previousTurn, "MIXED");
 });

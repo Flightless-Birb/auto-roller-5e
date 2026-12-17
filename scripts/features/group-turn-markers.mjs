@@ -14,13 +14,14 @@ const SETTING_KEY = "enableGroupTurnMarkers";
 // change on each client: nothing is written to any document.
 
 // Whether this token's combatant is in the same dnd5e grouping (Combatant5e#getGroupingKey)
-// as the combatant whose turn it is, other than that combatant itself.
+// as the combatant whose turn it is, other than that combatant itself. Defeated members
+// (marked defeated in the tracker, or with the defeated status, e.g. dead) get no marker.
 function isGroupTurn(token) {
   const current = game.combat?.combatant;
   const key = groupingKey(current);
   if (!key) return false;
   const combatant = token.document.combatant;
-  return !!combatant && (combatant !== current) && (groupingKey(combatant) === key);
+  return !!combatant && (combatant !== current) && !combatant.isDefeated && (groupingKey(combatant) === key);
 }
 
 // Mirrors core's activation branch for group members; everything else (the current
@@ -57,6 +58,24 @@ Hooks.once("init", () => {
   registerWrapper("foundry.canvas.placeables.Token.prototype._refreshTurnMarker", refreshTurnMarker, "MIXED");
   registerWrapper("foundry.documents.Combat.prototype._updateTurnMarkers", updateTurnMarkers, "WRAPPER");
 });
+
+// A combatant marked defeated in the tracker, or an actor gaining or losing the defeated
+// status (e.g. dead), drops or regains its marker straight away rather than at the next
+// turn change. _updateTurnMarkers refreshes every token showing a marker plus, through
+// the wrapper above, the rest of the current group.
+function refreshGroupMarkers() {
+  if (isFeatureEnabled(SETTING_KEY) && canvas.ready) game.combat?._updateTurnMarkers();
+}
+
+Hooks.on("updateCombatant", (combatant, changed) => {
+  if ("defeated" in changed) refreshGroupMarkers();
+});
+
+for (const hook of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) {
+  Hooks.on(hook, (effect) => {
+    if (effect.statuses?.has(CONFIG.specialStatusEffects.DEFEATED)) refreshGroupMarkers();
+  });
+}
 
 // Turning the setting on or off redraws every marker straight away.
 function onSettingChange(setting) {

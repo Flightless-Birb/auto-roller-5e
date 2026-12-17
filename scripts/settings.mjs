@@ -223,6 +223,15 @@ Hooks.once("init", () => {
     default: true,
   });
 
+  game.settings.register(MODULE_ID, "enableSendItems", {
+    name: "AUTOROLLER5E.Settings.EnableSendItems.Name",
+    hint: "AUTOROLLER5E.Settings.EnableSendItems.Hint",
+    scope: "world",
+    config: false,
+    type: Boolean,
+    default: true,
+  });
+
   // --- Settings menus ---
   game.settings.registerMenu(MODULE_ID, "gmCombatAutomationMenu", {
     name: "AUTOROLLER5E.Menu.GmCombatAutomation.Title",
@@ -314,7 +323,7 @@ Hooks.once("init", () => {
     icon: "fa-solid fa-id-card",
     type: createSettingsMenu({
       title: "AUTOROLLER5E.Menu.CharacterSheetEnhancement.Title",
-      keys: ["enableSpellBrowserButton", "enableEquipmentBrowserButton"],
+      keys: ["enableSpellBrowserButton", "enableEquipmentBrowserButton", "enableSendItems"],
     }),
     restricted: false,
   });

@@ -139,6 +139,18 @@ The effect takes the item's name, image, and description. Its conditions and dur
 
 It's best-effort by design — it reads wording, not rules — so other text (e.g. "can't take reactions") stays in the description rather than becoming automation, and repeat saves are left to you.
 
+### Send Items & Currency (on by default)
+
+Inspired by the [Give Item](https://github.com/simonvdv/FoundryVTT-giveitem) module, but with no confirmation needed from the recipient.
+
+- **Items** — right-click an item on any sheet (character, NPC, vehicle, group) and choose **Send Item**, then pick the recipient and, for a stack, how many (defaults to the whole stack). Any player-owned actor can receive, of any type. The item moves the way dnd5e's own drag-and-drop between actors does: a container takes its contents with it, attunement, equipped, and prepared status are cleared on the copy, NPC gear (items with dnd5e's *gear* property) arrives as the standard player version, and a consumable joins an identical stack the recipient already has.
+- **Currency** — other players' actors appear as destinations in the **Transfer** tab of dnd5e's own Currency Manager (the coin button on the sheet).
+- **GM record** — every transfer posts a chat card whispered to the GMs, saying who sent what, from which actor, to which.
+
+Sending to an actor you don't own is carried out by the active GM's client, which first checks you really own what's being sent — so a GM needs to be online for that. Sending between actors you own works without one.
+
+**Can't be sent:** anything that isn't a physical item (spells, features, classes, subclasses, backgrounds, species, bastion facilities, renown); natural weapons, which include Unarmed Strike and monster attacks like Bite or Claw; natural armor; vehicle equipment; items that only exist because of something else (e.g. conjured by a spell); and NPC weapons that aren't marked as gear, which are monster attacks with monster stats.
+
 ### Player List Options (GM)
 
 Two extra entries on the right-click menu for a player in the players list (bottom left), next to core's own "Pull to Scene":
@@ -190,6 +202,7 @@ Rather than a single flat settings list, the module's entry in Foundry's Configu
 
 - **Spell Browser Button** (per-user setting, default **on**)
 - **Equipment Browser Button** (per-user setting, default **on**)
+- **Send Items & Currency** (world setting, default **on**)
 
 ## Installation
 

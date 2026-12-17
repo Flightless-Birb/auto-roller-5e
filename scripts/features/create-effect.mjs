@@ -9,7 +9,7 @@ import { isFeatureEnabled } from "../settings.mjs";
 // It's offered for any card tied to an item, whether or not the item has effects of its
 // own; dnd5e's Effects tray on the card still covers those.
 
-const DIALOG_TEMPLATE = `modules/${MODULE_ID}/templates/create-effect.hbs`;
+const DIALOG_TEMPLATE = `modules/${MODULE_ID}/templates/dialog-sections.hbs`;
 
 // --- Reading the description -------------------------------------------------------------
 

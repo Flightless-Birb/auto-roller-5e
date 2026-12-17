@@ -18,6 +18,7 @@ import "./features/equipment-browser-button.mjs";
 import "./features/request-roll.mjs";
 import "./features/player-list-options.mjs";
 import "./features/create-effect.mjs";
+import "./features/send-items.mjs";
 
 import { MODULE_ID } from "./constants.mjs";
 
